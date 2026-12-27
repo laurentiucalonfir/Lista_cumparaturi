@@ -1,0 +1,6 @@
+{
+  "name": "Coșul Meu",
+  "description": "Aplicație mobil-first (PWA) pentru liste de cumpărături în limba română, cu ordonare strict alfabetică și sincronizare privată în Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

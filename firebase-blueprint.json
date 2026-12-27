@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil minimal al utilizatorului autentificat pentru ancora colecției private de cumpărături (fără email stocat în Firestore).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID-ul utilizatorului din Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Numele afișat al utilizatorului.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Momentul creării profilului (Firestore serverTimestamp / request.time)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Momentul ultimei actualizări a profilului (Firestore serverTimestamp / request.time)."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Articol individual dintr-o listă privată de cumpărături, ordonat strict alfabetic pe client în limba română.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID-ul proprietarului articolului (identic cu request.auth.uid).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Numele produsului (ex. Pâine).",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "type": "string",
+          "description": "Cantitatea opțională a produsului (ex. 1 buc, 2 kg) sau șir gol.",
+          "maxLength": 60
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Starea de bifare a articolului (rămâne pe poziția alfabetică chiar dacă este true)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server la creare (Firestore serverTimestamp / request.time)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server la ultima actualizare (Firestore serverTimestamp / request.time)."
+        }
+      },
+      "required": ["userId", "name", "quantity", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Document rădăcină privat pentru fiecare utilizator autentificat."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "Subcolecție privată cu articolele din lista de cumpărături a utilizatorului."
+    }
+  }
+}

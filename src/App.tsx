@@ -1,0 +1,813 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type Timestamp,
+} from 'firebase/firestore';
+import {
+  ArrowDownAZ,
+  CheckCheck,
+  Download,
+  LogOut,
+  Menu,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Trash2,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+} from './lib/firebase';
+import {
+  normalizeRomanianText,
+  partitionAndSortShoppingItems,
+  sortShoppingItems,
+} from './lib/romanianSort';
+import { exportShoppingListToJSON } from './lib/backup';
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  type ShoppingItem,
+  type ToastKind,
+  type ToastMessage,
+} from './lib/types';
+import { useTheme } from './hooks/useTheme';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { ThemeToggle } from './components/ThemeToggle';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { LoginScreen } from './components/LoginScreen';
+import { AddItemSheet } from './components/AddItemSheet';
+import { ShoppingListItemRow } from './components/ShoppingListItemRow';
+import { EditItemSheet } from './components/EditItemSheet';
+import { ConfirmClearDialog } from './components/ConfirmClearDialog';
+
+const ITEM_QUERY_LIMIT = 500;
+
+function formatLastSaved(date: Date): string {
+  return date.toLocaleTimeString('ro-RO', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export default function App() {
+  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const isOnline = useOnlineStatus();
+
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [listError, setListError] = useState<Error | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [pendingSync, setPendingSync] = useState(false);
+
+  const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastIdRef = useRef(0);
+
+  if (listError) {
+    throw listError;
+  }
+
+  const showToast = useCallback((text: string, kind: ToastKind = 'success') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastIdRef.current += 1;
+    setToast({ id: toastIdRef.current, text, kind });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2400);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
+
+  // Ensure parent profile doc exists without unnecessary repeat writes
+  const ensureUserProfile = useCallback(async (currentUser: User) => {
+    const uid = currentUser.uid;
+    const profilePath = `users/${uid}`;
+    const displayName = (currentUser.displayName || '').trim().slice(0, MAX_DISPLAY_NAME_LENGTH);
+    try {
+      const profileRef = doc(db, 'users', uid);
+      const snap = await getDoc(profileRef);
+      if (!snap.exists()) {
+        await setDoc(profileRef, {
+          userId: uid,
+          displayName,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else if (snap.data().displayName !== displayName) {
+        await updateDoc(profileRef, {
+          displayName,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, profilePath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+      if (!currentUser) {
+        setItems([]);
+        setLoadingList(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  const uid = user?.uid ?? null;
+
+  useEffect(() => {
+    if (!authReady || !uid || !user) return;
+    void ensureUserProfile(user).catch((err) => {
+      setListError(err instanceof Error ? err : new Error(String(err)));
+    });
+  }, [authReady, uid, user, ensureUserProfile]);
+
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    setLoadingList(true);
+    const collectionPath = `users/${uid}/items`;
+    const itemsQuery = query(
+      collection(db, 'users', uid, 'items'),
+      where('userId', '==', uid),
+      limit(ITEM_QUERY_LIMIT)
+    );
+
+    const unsubscribe = onSnapshot(
+      itemsQuery,
+      (snapshot) => {
+        const nextItems: ShoppingItem[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            userId: String(data.userId ?? uid),
+            name: String(data.name ?? ''),
+            quantity: String(data.quantity ?? ''),
+            completed: Boolean(data.completed),
+            createdAt: (data.createdAt as Timestamp | null) ?? null,
+            updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+          };
+        });
+        setItems(sortShoppingItems(nextItems));
+        setPendingSync(snapshot.metadata.hasPendingWrites);
+        setLoadingList(false);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, collectionPath);
+        } catch (wrapped) {
+          setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return unsubscribe;
+  }, [authReady, uid]);
+
+  const handleSignIn = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError(null);
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Fereastra de conectare a fost blocată de browser. Permite ferestrele pop-up și încearcă din nou.');
+      } else {
+        setAuthError('Conectarea cu Google nu a reușit. Te rugăm să încerci din nou.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setSearchQuery('');
+      setLastSavedAt(null);
+    } catch {
+      showToast('Deconectarea nu a reușit.', 'error');
+    }
+  };
+
+  const handleAddItem = async (name: string, quantity: string) => {
+    if (!uid) return;
+    const path = `users/${uid}/items`;
+    try {
+      await addDoc(collection(db, 'users', uid, 'items'), {
+        userId: uid,
+        name,
+        quantity,
+        completed: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      setLastSavedAt(new Date());
+      showToast(`Salvat automat: ${name}`);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  };
+
+  const handleToggleItem = async (item: ShoppingItem) => {
+    if (!uid) return;
+    const path = `users/${uid}/items/${item.id}`;
+    const nextCompleted = !item.completed;
+    try {
+      await updateDoc(doc(db, 'users', uid, 'items', item.id), {
+        completed: nextCompleted,
+        updatedAt: serverTimestamp(),
+      });
+      setLastSavedAt(new Date());
+      showToast(nextCompleted ? 'Bifat · salvat automat' : 'Debifat · salvat automat', 'info');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  };
+
+  const handleSaveEdit = async (item: ShoppingItem, name: string, quantity: string) => {
+    if (!uid) return;
+    const path = `users/${uid}/items/${item.id}`;
+    try {
+      await updateDoc(doc(db, 'users', uid, 'items', item.id), {
+        name,
+        quantity,
+        updatedAt: serverTimestamp(),
+      });
+      setLastSavedAt(new Date());
+      showToast('Modificare salvată automat');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  };
+
+  const handleDeleteItem = async (item: ShoppingItem) => {
+    if (!uid) return;
+    const path = `users/${uid}/items/${item.id}`;
+    try {
+      await deleteDoc(doc(db, 'users', uid, 'items', item.id));
+      setLastSavedAt(new Date());
+      showToast(`Șters: ${item.name}`, 'info');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  };
+
+  const completedItems = useMemo(
+    () => items.filter((item) => item.completed),
+    [items]
+  );
+
+  const handleUncheckAll = async () => {
+    if (!uid || completedItems.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    const path = `users/${uid}/items`;
+    try {
+      // Firestore batch cap is 500 ops
+      const chunk = completedItems.slice(0, 490);
+      const batch = writeBatch(db);
+      for (const item of chunk) {
+        batch.update(doc(db, 'users', uid, 'items', item.id), {
+          completed: false,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      setLastSavedAt(new Date());
+      showToast('Toate produsele au fost debifate');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleClearCompleted = async () => {
+    if (!uid || completedItems.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    const path = `users/${uid}/items`;
+    try {
+      const chunk = completedItems.slice(0, 490);
+      const batch = writeBatch(db);
+      for (const item of chunk) {
+        batch.delete(doc(db, 'users', uid, 'items', item.id));
+      }
+      await batch.commit();
+      setConfirmClearOpen(false);
+      setLastSavedAt(new Date());
+      showToast(
+        chunk.length === 1
+          ? '1 produs bifat a fost șters'
+          : `${chunk.length} produse bifate au fost șterse`,
+        'info'
+      );
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleExportJSON = () => {
+    if (items.length === 0) {
+      showToast('Lista este goală — nimic de exportat.', 'info');
+      return;
+    }
+    try {
+      const filename = exportShoppingListToJSON(items);
+      showToast(`Backup descărcat: ${filename}`);
+    } catch {
+      showToast('Nu s-a putut genera fișierul JSON.', 'error');
+    }
+  };
+
+  const filteredItems = useMemo(() => {
+    const q = normalizeRomanianText(searchQuery).toLocaleLowerCase('ro-RO');
+    if (!q) return items;
+    return items.filter((item) => {
+      const normName = normalizeRomanianText(item.name).toLocaleLowerCase('ro-RO');
+      const normQty = normalizeRomanianText(item.quantity).toLocaleLowerCase('ro-RO');
+      return normName.includes(q) || normQty.includes(q);
+    });
+  }, [items, searchQuery]);
+
+  const { activeItems, completedItems: completedFilteredItems } = useMemo(
+    () => partitionAndSortShoppingItems(filteredItems),
+    [filteredItems]
+  );
+
+  const totalCount = items.length;
+  const completedCount = completedItems.length;
+  const remainingCount = totalCount - completedCount;
+  const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b0f14] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+          <span className="text-sm">Se încarcă...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        onSignIn={handleSignIn}
+        signingIn={signingIn}
+        authError={authError}
+        themePreference={themePreference}
+        onThemeChange={setThemePreference}
+      />
+    );
+  }
+
+  const userDisplay = user.displayName || user.email || 'Cont Google';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0b0f14] text-slate-900 dark:text-slate-100">
+      {/* Compact sticky header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-[#0b0f14]/90 backdrop-blur-md pt-safe">
+        <div className="mx-auto flex h-[52px] lg:h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+            <span className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Coșul Meu
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <PWAInstallButton compact />
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              title={`Deconectare (${userDisplay})`}
+              aria-label="Deconectare"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Ieșire</span>
+            </button>
+            <ThemeToggle preference={themePreference} onChange={setThemePreference} />
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Deschide meniul"
+              aria-expanded={menuOpen}
+              aria-controls="side-menu-drawer"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Collapsible side menu drawer */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Meniu listă"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          <aside
+            id="side-menu-drawer"
+            className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col bg-white dark:bg-[#141922] border-l border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto pt-safe pb-safe"
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-700 text-white">
+                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                  Meniu
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Închide meniul"
+                className="min-h-[40px] min-w-[40px] -mr-1 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Summary & progress */}
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Progres
+                </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                  {completedCount} / {totalCount} bifate
+                </span>
+              </div>
+
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
+                {userDisplay}
+                {lastSavedAt && (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    <span className="tabular-nums">
+                      {pendingSync ? 'Se sincronizează' : `Salvat ${formatLastSaved(lastSavedAt)}`}
+                    </span>
+                  </>
+                )}
+              </p>
+
+              <div
+                className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                role="progressbar"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Progres cumpărături"
+              >
+                <div
+                  className="h-full rounded-full bg-teal-700 dark:bg-teal-500 transition-transform duration-200 origin-left"
+                  style={{ transform: `scaleX(${progressPct / 100})` }}
+                />
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <span>
+                  {remainingCount === 0 && totalCount > 0
+                    ? 'Toate produsele sunt în coș'
+                    : remainingCount === 1
+                      ? '1 produs rămas'
+                      : `${remainingCount} produse rămase`}
+                </span>
+                <span>{progressPct}%</span>
+              </div>
+            </div>
+
+            {/* Quick actions & JSON backup */}
+            <div className="p-4 space-y-2" aria-label="Acțiuni rapide și backup">
+              <button
+                type="button"
+                onClick={() => void handleUncheckAll()}
+                disabled={completedCount === 0 || batchBusy}
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                Debifează tot
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setConfirmClearOpen(true);
+                }}
+                disabled={completedCount === 0 || batchBusy}
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Șterge produsele bifate
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportJSON}
+                disabled={totalCount === 0}
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Exportă backup (JSON)
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main content */}
+      <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 pt-5 pb-24 lg:py-8 lg:pb-24">
+        {!isOnline && (
+          <div
+            role="status"
+            className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs sm:text-sm text-amber-800 dark:text-amber-200"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Mod offline — modificările se salvează local și se sincronizează automat când revine internetul.</span>
+          </div>
+        )}
+
+        {/* Strict alphabetical shopping list */}
+        <section className="space-y-3" aria-label="Lista alfabetică de cumpărături">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
+                  aria-hidden="true"
+                />
+                <label htmlFor="list-search" className="sr-only">
+                  Caută în listă
+                </label>
+                <input
+                  id="list-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filtrează produsele..."
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Șterge filtrul"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 px-1">
+                <ArrowDownAZ className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                <span>Ordine strictă A–Z (Ă, Â, Î, Ș, Ț)</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
+              {loadingList ? (
+                <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+                  <p className="mt-3 text-sm">Se sincronizează lista...</p>
+                </div>
+              ) : totalCount === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                    <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+                    Lista este goală
+                  </h2>
+                  <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                    Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
+                    „Pâine – 1 buc”).
+                  </p>
+                </div>
+              ) : filteredItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Niciun produs nu corespunde căutării „{searchQuery}”.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                  >
+                    Resetează filtrul
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  {activeItems.length > 0 && (
+                    <ul
+                      className="divide-y divide-slate-100 dark:divide-slate-800/80"
+                      aria-label="Produse de cumpărat"
+                    >
+                      {activeItems.map((item) => (
+                        <ShoppingListItemRow
+                          key={item.id}
+                          item={item}
+                          onToggle={(it) => void handleToggleItem(it)}
+                          onEdit={(it) => setEditingItem(it)}
+                          onDelete={(it) => void handleDeleteItem(it)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+
+                  {completedFilteredItems.length > 0 && (
+                    <div
+                      className={
+                        activeItems.length > 0
+                          ? 'border-t border-slate-200 dark:border-slate-800'
+                          : ''
+                      }
+                    >
+                      <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <span>Cumpărate</span>
+                        <span className="tabular-nums">{completedFilteredItems.length}</span>
+                      </div>
+                      <ul
+                        className="divide-y divide-slate-100 dark:divide-slate-800/80"
+                        aria-label="Produse cumpărate"
+                      >
+                        {completedFilteredItems.map((item) => (
+                          <ShoppingListItemRow
+                            key={item.id}
+                            item={item}
+                            onToggle={(it) => void handleToggleItem(it)}
+                            onEdit={(it) => setEditingItem(it)}
+                            onDelete={(it) => void handleDeleteItem(it)}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {totalCount >= ITEM_QUERY_LIMIT && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
+                Sunt afișate primele {ITEM_QUERY_LIMIT} articole. Șterge produsele bifate pentru a păstra lista rapidă.
+              </p>
+            )}
+          </section>
+      </main>
+
+      {/* Floating quick-add button (bottom-right) */}
+      <button
+        type="button"
+        onClick={() => setAddOpen(true)}
+        aria-label="Adaugă produs"
+        className="fixed right-5 bottom-[max(env(safe-area-inset-bottom,0px),1.25rem)] z-30 flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-95 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg shadow-slate-900/20 dark:shadow-black/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-400 dark:focus-visible:ring-offset-[#0b0f14]"
+      >
+        <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+      </button>
+
+      {/* Auto-save notification toast */}
+      {toast && (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 -translate-x-1/2 bottom-24 lg:left-auto lg:translate-x-0 lg:right-24 lg:bottom-6 z-40 max-w-[calc(100vw-2rem)] pointer-events-none"
+        >
+          <div
+            className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-lg border ${
+              toast.kind === 'error'
+                ? 'bg-rose-700 text-white border-rose-600'
+                : 'bg-slate-900 text-white border-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-200'
+            }`}
+          >
+            <CheckCheck className="h-4 w-4 shrink-0 text-teal-300 dark:text-teal-700" aria-hidden="true" />
+            <span className="truncate">{toast.text}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Quick-add bottom sheet / modal */}
+      <AddItemSheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onAdd={handleAddItem}
+      />
+
+      {/* Edit item modal / bottom sheet */}
+      <EditItemSheet
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onSave={handleSaveEdit}
+      />
+
+      {/* Confirm clear completed dialog */}
+      <ConfirmClearDialog
+        open={confirmClearOpen}
+        count={completedCount}
+        busy={batchBusy}
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={handleClearCompleted}
+      />
+    </div>
+  );
+}
