@@ -30,9 +30,40 @@
       },
       "required": ["userId", "displayName", "createdAt", "updatedAt"]
     },
+    "ShoppingCategory": {
+      "title": "ShoppingCategory",
+      "description": "Categorie personalizată pentru organizarea produselor din lista de cumpărături.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID-ul proprietarului categoriei (identic cu request.auth.uid).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Numele categoriei (ex. Lactate, Legume, Panificație).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server la creare (Firestore serverTimestamp / request.time)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server la ultima actualizare (Firestore serverTimestamp / request.time)."
+        }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
     "ShoppingItem": {
       "title": "ShoppingItem",
-      "description": "Articol individual dintr-o listă privată de cumpărături, ordonat strict alfabetic pe client în limba română.",
+      "description": "Articol individual dintr-o listă privată de cumpărături, ordonat strict alfabetic pe client în limba română și opțional grupat pe categorii.",
       "type": "object",
       "properties": {
         "userId": {
@@ -53,9 +84,14 @@
           "description": "Cantitatea opțională a produsului (ex. 1 buc, 2 kg) sau șir gol.",
           "maxLength": 60
         },
+        "category": {
+          "type": "string",
+          "description": "Numele categoriei opționale (ex. Lactate) sau șir gol.",
+          "maxLength": 60
+        },
         "completed": {
           "type": "boolean",
-          "description": "Starea de bifare a articolului (rămâne pe poziția alfabetică chiar dacă este true)."
+          "description": "Starea de bifare a articolului."
         },
         "createdAt": {
           "type": "string",
@@ -75,6 +111,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Document rădăcină privat pentru fiecare utilizator autentificat."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ShoppingCategory" },
+      "description": "Subcolecție privată cu categoriile personalizate create de utilizator."
     },
     "/users/{userId}/items/{itemId}": {
       "schema": { "$ref": "#/entities/ShoppingItem" },

@@ -1,17 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH, type ShoppingItem } from '../lib/types';
-import { normalizeRomanianText } from '../lib/romanianSort';
+import {
+  MAX_NAME_LENGTH,
+  MAX_QUANTITY_LENGTH,
+  type ShoppingCategory,
+  type ShoppingItem,
+} from '../lib/types';
+import { normalizeCategoryName, normalizeRomanianText } from '../lib/romanianSort';
+import { CategorySelect } from './CategorySelect';
 
 interface EditItemSheetProps {
   item: ShoppingItem | null;
+  categories: ShoppingCategory[];
+  onCreateCategory: (name: string) => Promise<string | null>;
   onClose: () => void;
-  onSave: (item: ShoppingItem, name: string, quantity: string) => Promise<void>;
+  onSave: (
+    item: ShoppingItem,
+    name: string,
+    quantity: string,
+    category: string
+  ) => Promise<void>;
 }
 
-export function EditItemSheet({ item, onClose, onSave }: EditItemSheetProps) {
+export function EditItemSheet({
+  item,
+  categories,
+  onCreateCategory,
+  onClose,
+  onSave,
+}: EditItemSheetProps) {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [category, setCategory] = useState('');
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -19,10 +39,18 @@ export function EditItemSheet({ item, onClose, onSave }: EditItemSheetProps) {
     if (item) {
       setName(item.name);
       setQuantity(item.quantity);
+      setCategory(item.category || '');
       const id = window.setTimeout(() => inputRef.current?.focus(), 60);
-      return () => window.clearTimeout(id);
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.clearTimeout(id);
+        window.removeEventListener('keydown', handleKeyDown);
+      };
     }
-  }, [item]);
+  }, [item, onClose]);
 
   if (!item) return null;
 
@@ -30,16 +58,21 @@ export function EditItemSheet({ item, onClose, onSave }: EditItemSheetProps) {
     e.preventDefault();
     const cleanName = normalizeRomanianText(name).slice(0, MAX_NAME_LENGTH);
     const cleanQty = normalizeRomanianText(quantity).slice(0, MAX_QUANTITY_LENGTH);
+    const cleanCategory = normalizeCategoryName(category);
     if (!cleanName || saving) return;
 
-    if (cleanName === item.name && cleanQty === item.quantity) {
+    if (
+      cleanName === item.name &&
+      cleanQty === item.quantity &&
+      cleanCategory === (item.category || '')
+    ) {
       onClose();
       return;
     }
 
     setSaving(true);
     try {
-      await onSave(item, cleanName, cleanQty);
+      await onSave(item, cleanName, cleanQty, cleanCategory);
       onClose();
     } finally {
       setSaving(false);
@@ -53,7 +86,7 @@ export function EditItemSheet({ item, onClose, onSave }: EditItemSheetProps) {
       aria-modal="true"
       aria-labelledby="edit-item-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141922] border-t sm:border border-slate-200 dark:border-slate-800 p-6 pb-safe shadow-xl">
@@ -113,6 +146,14 @@ export function EditItemSheet({ item, onClose, onSave }: EditItemSheetProps) {
               className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f14] px-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
             />
           </div>
+
+          <CategorySelect
+            id="edit-category"
+            value={category}
+            onChange={setCategory}
+            categories={categories}
+            onCreateCategory={onCreateCategory}
+          />
 
           <div className="flex items-center gap-2.5 pt-2">
             <button

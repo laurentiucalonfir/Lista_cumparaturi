@@ -1,4 +1,10 @@
-import { MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH, type ShoppingItem } from './types';
+import {
+  MAX_CATEGORY_LENGTH,
+  MAX_NAME_LENGTH,
+  MAX_QUANTITY_LENGTH,
+  type ShoppingCategory,
+  type ShoppingItem,
+} from './types';
 
 const romanianCollator = new Intl.Collator('ro', {
   sensitivity: 'accent',
@@ -18,12 +24,27 @@ export function normalizeRomanianText(value: string): string {
     .trim();
 }
 
+export function normalizeCategoryName(value: string): string {
+  return normalizeRomanianText(value).slice(0, MAX_CATEGORY_LENGTH);
+}
+
 export function compareRomanianStrings(a: string, b: string): number {
   const normA = normalizeRomanianText(a).toLocaleLowerCase('ro-RO');
   const normB = normalizeRomanianText(b).toLocaleLowerCase('ro-RO');
   const primary = romanianCollator.compare(normA, normB);
   if (primary !== 0) return primary;
   return romanianCollator.compare(a, b);
+}
+
+/**
+ * Ordonează strict alfabetic categoriile (A–Z, inclusiv Ă, Â, Î, Ș, Ț).
+ */
+export function sortCategories(categories: ShoppingCategory[]): ShoppingCategory[] {
+  return [...categories].sort((a, b) => {
+    const byName = compareRomanianStrings(a.name, b.name);
+    if (byName !== 0) return byName;
+    return a.id.localeCompare(b.id);
+  });
 }
 
 /**
@@ -37,6 +58,70 @@ export function sortShoppingItems(items: ShoppingItem[]): ShoppingItem[] {
     if (byQty !== 0) return byQty;
     return a.id.localeCompare(b.id);
   });
+}
+
+export interface CategoryGroup {
+  key: string;
+  label: string;
+  isUncategorized: boolean;
+  items: ShoppingItem[];
+}
+
+/**
+ * Grupează produsele nebifate pe categorii ordonate strict alfabetic (A–Z),
+ * iar în interiorul fiecărei categorii produsele sunt sortate strict alfabetic (A–Z).
+ * Produsele fără categorie sunt plasate la finalul secțiunii active sub „Fără categorie”.
+ */
+export function groupActiveItemsByCategory(
+  activeItems: ShoppingItem[],
+  knownCategories: ShoppingCategory[] = []
+): CategoryGroup[] {
+  const canonicalByKey = new Map<string, string>();
+  for (const cat of knownCategories) {
+    const key = normalizeRomanianText(cat.name).toLocaleLowerCase('ro-RO');
+    if (key && !canonicalByKey.has(key)) {
+      canonicalByKey.set(key, cat.name);
+    }
+  }
+
+  const map = new Map<string, { label: string; items: ShoppingItem[] }>();
+  const uncategorized: ShoppingItem[] = [];
+
+  for (const item of activeItems) {
+    const rawCat = normalizeCategoryName(item.category || '');
+    if (!rawCat) {
+      uncategorized.push(item);
+      continue;
+    }
+    const key = rawCat.toLocaleLowerCase('ro-RO');
+    const canonical = canonicalByKey.get(key) ?? rawCat;
+    const bucket = map.get(key);
+    if (bucket) {
+      bucket.items.push(item);
+    } else {
+      map.set(key, { label: canonical, items: [item] });
+    }
+  }
+
+  const namedGroups: CategoryGroup[] = Array.from(map.entries())
+    .sort(([, a], [, b]) => compareRomanianStrings(a.label, b.label))
+    .map(([key, bucket]) => ({
+      key,
+      label: bucket.label,
+      isUncategorized: false,
+      items: sortShoppingItems(bucket.items),
+    }));
+
+  if (uncategorized.length > 0) {
+    namedGroups.push({
+      key: '__uncategorized__',
+      label: 'Fără categorie',
+      isUncategorized: true,
+      items: sortShoppingItems(uncategorized),
+    });
+  }
+
+  return namedGroups;
 }
 
 /**

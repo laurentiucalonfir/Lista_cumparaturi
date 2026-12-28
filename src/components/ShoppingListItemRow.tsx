@@ -3,6 +3,7 @@ import type { ShoppingItem } from '../lib/types';
 
 interface ShoppingListItemRowProps {
   item: ShoppingItem;
+  showCategory?: boolean;
   onToggle: (item: ShoppingItem) => void;
   onEdit: (item: ShoppingItem) => void;
   onDelete: (item: ShoppingItem) => void;
@@ -10,10 +11,15 @@ interface ShoppingListItemRowProps {
 
 export function ShoppingListItemRow({
   item,
+  showCategory = false,
   onToggle,
   onEdit,
   onDelete,
 }: ShoppingListItemRowProps) {
+  const metaParts: string[] = [];
+  if (showCategory && item.category) metaParts.push(item.category);
+  if (item.quantity) metaParts.push(item.quantity);
+
   return (
     <li className="group flex items-center gap-1 px-2 sm:px-3 min-h-[54px] transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/35">
       <button
@@ -53,15 +59,21 @@ export function ShoppingListItemRow({
             {item.name}
           </span>
 
-          {item.quantity && (
+          {metaParts.length > 0 && (
             <span
-              className={`text-[15px] tabular-nums shrink-0 ${
+              className={`tabular-nums shrink-0 text-right ${
                 item.completed
                   ? 'line-through text-slate-400 dark:text-slate-500'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              {item.quantity}
+              {showCategory && item.category && (
+                <span className="text-xs">
+                  {item.category}
+                  {item.quantity && <span aria-hidden="true"> · </span>}
+                </span>
+              )}
+              {item.quantity && <span className="text-[15px]">{item.quantity}</span>}
             </span>
           )}
         </span>

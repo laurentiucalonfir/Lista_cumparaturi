@@ -22,10 +22,12 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import {
+  Check,
   CheckCheck,
   Download,
   LogOut,
   Menu,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -42,13 +44,18 @@ import {
   OperationType,
 } from './lib/firebase';
 import {
+  groupActiveItemsByCategory,
+  normalizeCategoryName,
   normalizeRomanianText,
   partitionAndSortShoppingItems,
+  sortCategories,
   sortShoppingItems,
 } from './lib/romanianSort';
 import { exportShoppingListToJSON } from './lib/backup';
 import {
+  MAX_CATEGORY_LENGTH,
   MAX_DISPLAY_NAME_LENGTH,
+  type ShoppingCategory,
   type ShoppingItem,
   type ToastKind,
   type ToastMessage,
@@ -64,6 +71,7 @@ import { EditItemSheet } from './components/EditItemSheet';
 import { ConfirmClearDialog } from './components/ConfirmClearDialog';
 
 const ITEM_QUERY_LIMIT = 500;
+const CATEGORY_QUERY_LIMIT = 100;
 
 function formatLastSaved(date: Date): string {
   return date.toLocaleTimeString('ro-RO', {
@@ -82,6 +90,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [categories, setCategories] = useState<ShoppingCategory[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState<Error | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,6 +102,12 @@ export default function App() {
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Category management state inside side menu
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [renamingCategoryId, setRenamingCategoryId] = useState<string | null>(null);
+  const [renamingCategoryValue, setRenamingCategoryValue] = useState('');
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -125,7 +140,10 @@ export default function App() {
   useEffect(() => {
     if (!menuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setRenamingCategoryId(null);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -163,6 +181,7 @@ export default function App() {
       setAuthReady(true);
       if (!currentUser) {
         setItems([]);
+        setCategories([]);
         setLoadingList(false);
       }
     });
@@ -198,6 +217,7 @@ export default function App() {
             userId: String(data.userId ?? uid),
             name: String(data.name ?? ''),
             quantity: String(data.quantity ?? ''),
+            category: String(data.category ?? ''),
             completed: Boolean(data.completed),
             createdAt: (data.createdAt as Timestamp | null) ?? null,
             updatedAt: (data.updatedAt as Timestamp | null) ?? null,
@@ -219,6 +239,42 @@ export default function App() {
     return unsubscribe;
   }, [authReady, uid]);
 
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    const catPath = `users/${uid}/categories`;
+    const catQuery = query(
+      collection(db, 'users', uid, 'categories'),
+      where('userId', '==', uid),
+      limit(CATEGORY_QUERY_LIMIT)
+    );
+
+    const unsubscribe = onSnapshot(
+      catQuery,
+      (snapshot) => {
+        const nextCats: ShoppingCategory[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            userId: String(data.userId ?? uid),
+            name: String(data.name ?? ''),
+            createdAt: (data.createdAt as Timestamp | null) ?? null,
+            updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+          };
+        });
+        setCategories(sortCategories(nextCats));
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, catPath);
+        } catch (wrapped) {
+          setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return unsubscribe;
+  }, [authReady, uid]);
+
   const handleSignIn = async () => {
     setAuthError(null);
     setSigningIn(true);
@@ -229,7 +285,9 @@ export default function App() {
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError(null);
       } else if (code === 'auth/popup-blocked') {
-        setAuthError('Fereastra de conectare a fost blocată de browser. Permite ferestrele pop-up și încearcă din nou.');
+        setAuthError(
+          'Fereastra de conectare a fost blocată de browser. Permite ferestrele pop-up și încearcă din nou.'
+        );
       } else {
         setAuthError('Conectarea cu Google nu a reușit. Te rugăm să încerci din nou.');
       }
@@ -243,12 +301,146 @@ export default function App() {
       await signOut(auth);
       setSearchQuery('');
       setLastSavedAt(null);
+      setMenuOpen(false);
     } catch {
       showToast('Deconectarea nu a reușit.', 'error');
     }
   };
 
-  const handleAddItem = async (name: string, quantity: string) => {
+  const handleCreateCategory = useCallback(
+    async (rawName: string): Promise<string | null> => {
+      if (!uid) return null;
+      const cleanName = normalizeCategoryName(rawName);
+      if (!cleanName) return null;
+
+      const key = cleanName.toLocaleLowerCase('ro-RO');
+      const existing = categories.find(
+        (cat) => normalizeRomanianText(cat.name).toLocaleLowerCase('ro-RO') === key
+      );
+      if (existing) {
+        showToast(`Categoria „${existing.name}” există deja`, 'info');
+        return existing.name;
+      }
+
+      if (categories.length >= CATEGORY_QUERY_LIMIT) {
+        showToast(`Ai atins limita de ${CATEGORY_QUERY_LIMIT} categorii`, 'error');
+        return null;
+      }
+
+      const path = `users/${uid}/categories`;
+      try {
+        await addDoc(collection(db, 'users', uid, 'categories'), {
+          userId: uid,
+          name: cleanName,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        setLastSavedAt(new Date());
+        showToast(`Categorie adăugată: ${cleanName}`);
+        return cleanName;
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        } catch (wrapped) {
+          setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+        return null;
+      }
+    },
+    [uid, categories, showToast]
+  );
+
+  const handleRenameCategory = async (category: ShoppingCategory, rawNextName: string) => {
+    if (!uid || categoryBusy) return;
+    const cleanNext = normalizeCategoryName(rawNextName);
+    if (!cleanNext) return;
+
+    if (cleanNext === category.name) {
+      setRenamingCategoryId(null);
+      return;
+    }
+
+    const nextKey = cleanNext.toLocaleLowerCase('ro-RO');
+    const duplicate = categories.find(
+      (cat) =>
+        cat.id !== category.id &&
+        normalizeRomanianText(cat.name).toLocaleLowerCase('ro-RO') === nextKey
+    );
+    if (duplicate) {
+      showToast(`Există deja o categorie numită „${duplicate.name}”`, 'info');
+      return;
+    }
+
+    setCategoryBusy(true);
+    const oldKey = normalizeRomanianText(category.name).toLocaleLowerCase('ro-RO');
+    const path = `users/${uid}/categories/${category.id}`;
+    try {
+      const affectedItems = items
+        .filter((it) => normalizeRomanianText(it.category || '').toLocaleLowerCase('ro-RO') === oldKey)
+        .slice(0, 480);
+
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'users', uid, 'categories', category.id), {
+        name: cleanNext,
+        updatedAt: serverTimestamp(),
+      });
+      for (const item of affectedItems) {
+        batch.update(doc(db, 'users', uid, 'items', item.id), {
+          category: cleanNext,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      setRenamingCategoryId(null);
+      setLastSavedAt(new Date());
+      showToast(`Categorie redenumită: ${cleanNext}`);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    } finally {
+      setCategoryBusy(false);
+    }
+  };
+
+  const handleDeleteCategory = async (category: ShoppingCategory) => {
+    if (!uid || categoryBusy) return;
+    setCategoryBusy(true);
+    const oldKey = normalizeRomanianText(category.name).toLocaleLowerCase('ro-RO');
+    const path = `users/${uid}/categories/${category.id}`;
+    try {
+      const affectedItems = items
+        .filter((it) => normalizeRomanianText(it.category || '').toLocaleLowerCase('ro-RO') === oldKey)
+        .slice(0, 480);
+
+      const batch = writeBatch(db);
+      for (const item of affectedItems) {
+        batch.update(doc(db, 'users', uid, 'items', item.id), {
+          category: '',
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.delete(doc(db, 'users', uid, 'categories', category.id));
+      await batch.commit();
+      if (renamingCategoryId === category.id) {
+        setRenamingCategoryId(null);
+      }
+      setLastSavedAt(new Date());
+      showToast(`Categorie ștearsă: ${category.name}`, 'info');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch (wrapped) {
+        setListError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    } finally {
+      setCategoryBusy(false);
+    }
+  };
+
+  const handleAddItem = async (name: string, quantity: string, category: string) => {
     if (!uid) return;
     const path = `users/${uid}/items`;
     try {
@@ -256,6 +448,7 @@ export default function App() {
         userId: uid,
         name,
         quantity,
+        category,
         completed: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -291,13 +484,19 @@ export default function App() {
     }
   };
 
-  const handleSaveEdit = async (item: ShoppingItem, name: string, quantity: string) => {
+  const handleSaveEdit = async (
+    item: ShoppingItem,
+    name: string,
+    quantity: string,
+    category: string
+  ) => {
     if (!uid) return;
     const path = `users/${uid}/items/${item.id}`;
     try {
       await updateDoc(doc(db, 'users', uid, 'items', item.id), {
         name,
         quantity,
+        category,
         updatedAt: serverTimestamp(),
       });
       setLastSavedAt(new Date());
@@ -337,7 +536,6 @@ export default function App() {
     setBatchBusy(true);
     const path = `users/${uid}/items`;
     try {
-      // Firestore batch cap is 500 ops
       const chunk = completedItems.slice(0, 490);
       const batch = writeBatch(db);
       for (const item of chunk) {
@@ -391,12 +589,12 @@ export default function App() {
   };
 
   const handleExportJSON = () => {
-    if (items.length === 0) {
+    if (items.length === 0 && categories.length === 0) {
       showToast('Lista este goală — nimic de exportat.', 'info');
       return;
     }
     try {
-      const filename = exportShoppingListToJSON(items);
+      const filename = exportShoppingListToJSON(items, categories);
       showToast(`Backup descărcat: ${filename}`);
     } catch {
       showToast('Nu s-a putut genera fișierul JSON.', 'error');
@@ -409,7 +607,8 @@ export default function App() {
     return items.filter((item) => {
       const normName = normalizeRomanianText(item.name).toLocaleLowerCase('ro-RO');
       const normQty = normalizeRomanianText(item.quantity).toLocaleLowerCase('ro-RO');
-      return normName.includes(q) || normQty.includes(q);
+      const normCat = normalizeRomanianText(item.category || '').toLocaleLowerCase('ro-RO');
+      return normName.includes(q) || normQty.includes(q) || normCat.includes(q);
     });
   }, [items, searchQuery]);
 
@@ -417,6 +616,27 @@ export default function App() {
     () => partitionAndSortShoppingItems(filteredItems),
     [filteredItems]
   );
+
+  const activeCategoryGroups = useMemo(
+    () => groupActiveItemsByCategory(activeItems, categories),
+    [activeItems, categories]
+  );
+
+  const hasAnyActiveCategory = useMemo(
+    () => activeCategoryGroups.some((g) => !g.isUncategorized),
+    [activeCategoryGroups]
+  );
+
+  const itemCountByCategoryKey = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      const key = normalizeRomanianText(item.category || '').toLocaleLowerCase('ro-RO');
+      if (key) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [items]);
 
   const totalCount = items.length;
   const completedCount = completedItems.length;
@@ -499,7 +719,10 @@ export default function App() {
         >
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
-            onClick={() => setMenuOpen(false)}
+            onClick={() => {
+              setMenuOpen(false);
+              setRenamingCategoryId(null);
+            }}
             aria-hidden="true"
           />
 
@@ -518,7 +741,10 @@ export default function App() {
               </div>
               <button
                 type="button"
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setRenamingCategoryId(null);
+                }}
                 aria-label="Închide meniul"
                 className="min-h-[40px] min-w-[40px] -mr-1 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
               >
@@ -575,6 +801,138 @@ export default function App() {
               </div>
             </div>
 
+            {/* Categories management */}
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Categorii
+                </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  {categories.length}
+                </span>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = newCategoryName;
+                  if (!val.trim() || categoryBusy) return;
+                  void handleCreateCategory(val).then((created) => {
+                    if (created) setNewCategoryName('');
+                  });
+                }}
+                className="mt-3 flex items-center gap-2"
+              >
+                <label htmlFor="new-category-input" className="sr-only">
+                  Categorie nouă
+                </label>
+                <input
+                  id="new-category-input"
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  maxLength={MAX_CATEGORY_LENGTH}
+                  placeholder="ex. Lactate, Legume..."
+                  autoComplete="off"
+                  className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f14] px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+                />
+                <button
+                  type="submit"
+                  disabled={!newCategoryName.trim() || categoryBusy}
+                  aria-label="Adaugă categorie"
+                  className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-45 text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <Plus className="h-4.5 w-4.5" aria-hidden="true" />
+                </button>
+              </form>
+
+              {categories.length > 0 ? (
+                <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {categories.map((cat) => {
+                    const count =
+                      itemCountByCategoryKey.get(
+                        normalizeRomanianText(cat.name).toLocaleLowerCase('ro-RO')
+                      ) ?? 0;
+                    const isRenaming = renamingCategoryId === cat.id;
+
+                    return (
+                      <li key={cat.id} className="flex items-center gap-1.5 py-1.5 min-h-[44px]">
+                        {isRenaming ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              void handleRenameCategory(cat, renamingCategoryValue);
+                            }}
+                            className="flex flex-1 min-w-0 items-center gap-1.5"
+                          >
+                            <input
+                              type="text"
+                              value={renamingCategoryValue}
+                              onChange={(e) => setRenamingCategoryValue(e.target.value)}
+                              maxLength={MAX_CATEGORY_LENGTH}
+                              autoFocus
+                              className="flex-1 min-w-0 min-h-[36px] rounded-lg border border-teal-500 bg-slate-50 dark:bg-[#0b0f14] px-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={!renamingCategoryValue.trim() || categoryBusy}
+                              aria-label="Salvează numele categoriei"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-45 cursor-pointer shrink-0"
+                            >
+                              <Check className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRenamingCategoryId(null)}
+                              aria-label="Anulează redenumirea"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
+                            >
+                              <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <div className="flex flex-1 min-w-0 items-baseline justify-between gap-2 px-1">
+                              <span className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
+                                {cat.name}
+                              </span>
+                              <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+                                {count}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingCategoryId(cat.id);
+                                setRenamingCategoryValue(cat.name);
+                              }}
+                              aria-label={`Redenumește categoria ${cat.name}`}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={categoryBusy}
+                              onClick={() => void handleDeleteCategory(cat)}
+                              aria-label={`Șterge categoria ${cat.name}`}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
+                  Nicio categorie creată încă. Poți adăuga una aici sau direct când adaugi un produs.
+                </p>
+              )}
+            </div>
+
             {/* Quick actions & JSON backup */}
             <div className="p-4 space-y-2" aria-label="Acțiuni rapide și backup">
               <button
@@ -603,7 +961,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleExportJSON}
-                disabled={totalCount === 0}
+                disabled={totalCount === 0 && categories.length === 0}
                 className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -622,75 +980,121 @@ export default function App() {
             className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs sm:text-sm text-amber-800 dark:text-amber-200"
           >
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Mod offline — modificările se salvează local și se sincronizează automat când revine internetul.</span>
+            <span>
+              Mod offline — modificările se salvează local și se sincronizează automat când revine
+              internetul.
+            </span>
           </div>
         )}
 
-        {/* Strict alphabetical shopping list */}
+        {/* Strict alphabetical shopping list grouped by categories */}
         <section className="space-y-3" aria-label="Lista alfabetică de cumpărături">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
-                aria-hidden="true"
-              />
-              <label htmlFor="list-search" className="sr-only">
-                Caută în listă
-              </label>
-              <input
-                id="list-search"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filtrează produsele..."
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
-              />
-              {searchQuery && (
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
+              aria-hidden="true"
+            />
+            <label htmlFor="list-search" className="sr-only">
+              Caută în listă
+            </label>
+            <input
+              id="list-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filtrează produsele..."
+              className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Șterge filtrul"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
+            {loadingList ? (
+              <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+                <p className="mt-3 text-sm">Se sincronizează lista...</p>
+              </div>
+            ) : totalCount === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                  <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Lista este goală
+                </h2>
+                <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                  Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
+                  „Pâine – 1 buc”).
+                </p>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Niciun produs nu corespunde căutării „{searchQuery}”.
+                </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Șterge filtrul"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  Resetează filtrul
                 </button>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
-              {loadingList ? (
-                <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
-                  <p className="mt-3 text-sm">Se sincronizează lista...</p>
-                </div>
-              ) : totalCount === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-                    <ShoppingBag className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Lista este goală
-                  </h2>
-                  <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                    Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
-                    „Pâine – 1 buc”).
-                  </p>
-                </div>
-              ) : filteredItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Niciun produs nu corespunde căutării „{searchQuery}”.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
-                  >
-                    Resetează filtrul
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {activeItems.length > 0 && (
+              </div>
+            ) : (
+              <div>
+                {activeItems.length > 0 &&
+                  (hasAnyActiveCategory ? (
+                    <div>
+                      {activeCategoryGroups.map((group, groupIndex) => (
+                        <div
+                          key={group.key}
+                          className={
+                            groupIndex > 0
+                              ? 'border-t border-slate-200 dark:border-slate-800'
+                              : ''
+                          }
+                        >
+                          <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-semibold">
+                            <span
+                              className={
+                                group.isUncategorized
+                                  ? 'text-slate-500 dark:text-slate-400 font-medium'
+                                  : 'text-teal-800 dark:text-teal-400'
+                              }
+                            >
+                              {group.label}
+                            </span>
+                            <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
+                              {group.items.length}
+                            </span>
+                          </div>
+                          <ul
+                            className="divide-y divide-slate-100 dark:divide-slate-800/80"
+                            aria-label={group.label}
+                          >
+                            {group.items.map((item) => (
+                              <ShoppingListItemRow
+                                key={item.id}
+                                item={item}
+                                onToggle={(it) => void handleToggleItem(it)}
+                                onEdit={(it) => setEditingItem(it)}
+                                onDelete={(it) => void handleDeleteItem(it)}
+                              />
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
                     <ul
                       className="divide-y divide-slate-100 dark:divide-slate-800/80"
                       aria-label="Produse de cumpărat"
@@ -705,46 +1109,48 @@ export default function App() {
                         />
                       ))}
                     </ul>
-                  )}
+                  ))}
 
-                  {completedFilteredItems.length > 0 && (
-                    <div
-                      className={
-                        activeItems.length > 0
-                          ? 'border-t border-slate-200 dark:border-slate-800'
-                          : ''
-                      }
-                    >
-                      <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400">
-                        <span>Cumpărate</span>
-                        <span className="tabular-nums">{completedFilteredItems.length}</span>
-                      </div>
-                      <ul
-                        className="divide-y divide-slate-100 dark:divide-slate-800/80"
-                        aria-label="Produse cumpărate"
-                      >
-                        {completedFilteredItems.map((item) => (
-                          <ShoppingListItemRow
-                            key={item.id}
-                            item={item}
-                            onToggle={(it) => void handleToggleItem(it)}
-                            onEdit={(it) => setEditingItem(it)}
-                            onDelete={(it) => void handleDeleteItem(it)}
-                          />
-                        ))}
-                      </ul>
+                {completedFilteredItems.length > 0 && (
+                  <div
+                    className={
+                      activeItems.length > 0
+                        ? 'border-t border-slate-200 dark:border-slate-800'
+                        : ''
+                    }
+                  >
+                    <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <span>Cumpărate</span>
+                      <span className="tabular-nums">{completedFilteredItems.length}</span>
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {totalCount >= ITEM_QUERY_LIMIT && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
-                Sunt afișate primele {ITEM_QUERY_LIMIT} articole. Șterge produsele bifate pentru a păstra lista rapidă.
-              </p>
+                    <ul
+                      className="divide-y divide-slate-100 dark:divide-slate-800/80"
+                      aria-label="Produse cumpărate"
+                    >
+                      {completedFilteredItems.map((item) => (
+                        <ShoppingListItemRow
+                          key={item.id}
+                          item={item}
+                          showCategory={hasAnyActiveCategory || categories.length > 0}
+                          onToggle={(it) => void handleToggleItem(it)}
+                          onEdit={(it) => setEditingItem(it)}
+                          onDelete={(it) => void handleDeleteItem(it)}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
             )}
-          </section>
+          </div>
+
+          {totalCount >= ITEM_QUERY_LIMIT && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
+              Sunt afișate primele {ITEM_QUERY_LIMIT} articole. Șterge produsele bifate pentru a
+              păstra lista rapidă.
+            </p>
+          )}
+        </section>
       </main>
 
       {/* Floating quick-add button (bottom-right) */}
@@ -781,6 +1187,8 @@ export default function App() {
       {/* Quick-add bottom sheet / modal */}
       <AddItemSheet
         open={addOpen}
+        categories={categories}
+        onCreateCategory={handleCreateCategory}
         onClose={() => setAddOpen(false)}
         onAdd={handleAddItem}
       />
@@ -788,6 +1196,8 @@ export default function App() {
       {/* Edit item modal / bottom sheet */}
       <EditItemSheet
         item={editingItem}
+        categories={categories}
+        onCreateCategory={handleCreateCategory}
         onClose={() => setEditingItem(null)}
         onSave={handleSaveEdit}
       />

@@ -1,5 +1,5 @@
-import { sortShoppingItems } from './romanianSort';
-import type { ShoppingItem, ShoppingListBackup } from './types';
+import { sortCategories, sortShoppingItems } from './romanianSort';
+import type { ShoppingCategory, ShoppingItem, ShoppingListBackup } from './types';
 
 function formatTimestamp(ts: ShoppingItem['createdAt']): string | null {
   if (!ts) return null;
@@ -10,19 +10,25 @@ function formatTimestamp(ts: ShoppingItem['createdAt']): string | null {
   }
 }
 
-export function exportShoppingListToJSON(items: ShoppingItem[]): string {
+export function exportShoppingListToJSON(
+  items: ShoppingItem[],
+  categories: ShoppingCategory[] = []
+): string {
   const sorted = sortShoppingItems(items);
+  const sortedCats = sortCategories(categories);
   const completedCount = sorted.filter((item) => item.completed).length;
 
   const backup: ShoppingListBackup = {
     app: 'Coșul Meu',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     itemCount: sorted.length,
     completedCount,
+    categories: sortedCats.map((c) => c.name),
     items: sorted.map((item) => ({
       name: item.name,
       quantity: item.quantity,
+      category: item.category || '',
       completed: item.completed,
       createdAt: formatTimestamp(item.createdAt),
       updatedAt: formatTimestamp(item.updatedAt),

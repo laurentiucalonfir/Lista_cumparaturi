@@ -1,17 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH } from '../lib/types';
-import { parseQuickAddInput } from '../lib/romanianSort';
+import {
+  MAX_NAME_LENGTH,
+  MAX_QUANTITY_LENGTH,
+  type ShoppingCategory,
+} from '../lib/types';
+import { normalizeCategoryName, parseQuickAddInput } from '../lib/romanianSort';
+import { CategorySelect } from './CategorySelect';
 
 interface AddItemSheetProps {
   open: boolean;
+  categories: ShoppingCategory[];
+  onCreateCategory: (name: string) => Promise<string | null>;
   onClose: () => void;
-  onAdd: (name: string, quantity: string) => Promise<void>;
+  onAdd: (name: string, quantity: string, category: string) => Promise<void>;
 }
 
-export function AddItemSheet({ open, onClose, onAdd }: AddItemSheetProps) {
+export function AddItemSheet({
+  open,
+  categories,
+  onCreateCategory,
+  onClose,
+  onAdd,
+}: AddItemSheetProps) {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [category, setCategory] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -19,6 +33,7 @@ export function AddItemSheet({ open, onClose, onAdd }: AddItemSheetProps) {
     if (!open) return;
     setName('');
     setQuantity('');
+    setCategory('');
     const id = window.setTimeout(() => inputRef.current?.focus(), 60);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -35,13 +50,15 @@ export function AddItemSheet({ open, onClose, onAdd }: AddItemSheetProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseQuickAddInput(name, quantity);
+    const cleanCategory = normalizeCategoryName(category);
     if (!parsed.name || submitting) return;
 
     setSubmitting(true);
     try {
-      await onAdd(parsed.name, parsed.quantity);
+      await onAdd(parsed.name, parsed.quantity, cleanCategory);
       setName('');
       setQuantity('');
+      setCategory('');
       onClose();
     } finally {
       setSubmitting(false);
@@ -93,7 +110,7 @@ export function AddItemSheet({ open, onClose, onAdd }: AddItemSheetProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={MAX_NAME_LENGTH}
-              placeholder="ex. Pâine – 1 buc"
+              placeholder="ex. Lapte – 1 L"
               autoComplete="off"
               required
               className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f14] px-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
@@ -118,6 +135,14 @@ export function AddItemSheet({ open, onClose, onAdd }: AddItemSheetProps) {
               className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f14] px-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
             />
           </div>
+
+          <CategorySelect
+            id="add-category"
+            value={category}
+            onChange={setCategory}
+            categories={categories}
+            onCreateCategory={onCreateCategory}
+          />
 
           <div className="flex items-center gap-2.5 pt-2">
             <button
