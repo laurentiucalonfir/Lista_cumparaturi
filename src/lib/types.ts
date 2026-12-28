@@ -28,6 +28,8 @@ export interface ShoppingItem {
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type ViewMode = 'list' | 'gridline' | 'boxes';
+
 export type ToastKind = 'success' | 'info' | 'error';
 
 export interface ToastMessage {

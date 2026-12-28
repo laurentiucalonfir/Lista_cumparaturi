@@ -61,12 +61,14 @@ import {
   type ToastMessage,
 } from './lib/types';
 import { useTheme } from './hooks/useTheme';
+import { useViewMode } from './hooks/useViewMode';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { ThemeToggle } from './components/ThemeToggle';
+import { ViewSwitcher } from './components/ViewSwitcher';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { LoginScreen } from './components/LoginScreen';
 import { AddItemSheet } from './components/AddItemSheet';
-import { ShoppingListItemRow } from './components/ShoppingListItemRow';
+import { ShoppingListItemRow, type ItemActionType } from './components/ShoppingListItemRow';
 import { EditItemSheet } from './components/EditItemSheet';
 import { ConfirmClearDialog } from './components/ConfirmClearDialog';
 
@@ -82,6 +84,7 @@ function formatLastSaved(date: Date): string {
 
 export default function App() {
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const { viewMode, setViewMode } = useViewMode();
   const isOnline = useOnlineStatus();
 
   const [authReady, setAuthReady] = useState(false);
@@ -98,6 +101,11 @@ export default function App() {
   const [pendingSync, setPendingSync] = useState(false);
 
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
+  const [pendingAction, setPendingAction] = useState<{
+    type: ItemActionType;
+    item: ShoppingItem;
+  } | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
@@ -138,16 +146,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !pendingAction) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMenuOpen(false);
-        setRenamingCategoryId(null);
+        if (pendingAction && !actionBusy) {
+          setPendingAction(null);
+        } else if (menuOpen) {
+          setMenuOpen(false);
+          setRenamingCategoryId(null);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [menuOpen]);
+  }, [menuOpen, pendingAction, actionBusy]);
 
   // Ensure parent profile doc exists without unnecessary repeat writes
   const ensureUserProfile = useCallback(async (currentUser: User) => {
@@ -525,6 +537,30 @@ export default function App() {
       }
     }
   };
+
+  const handleCloseEdit = useCallback(() => {
+    setEditingItem(null);
+  }, []);
+
+  const handleConfirmEdit = useCallback((item: ShoppingItem) => {
+    setPendingAction(null);
+    setEditingItem(item);
+  }, []);
+
+  const handleConfirmDelete = async (item: ShoppingItem) => {
+    if (actionBusy) return;
+    setActionBusy(true);
+    try {
+      await handleDeleteItem(item);
+      setPendingAction(null);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleCancelPendingAction = useCallback(() => {
+    if (!actionBusy) setPendingAction(null);
+  }, [actionBusy]);
 
   const completedItems = useMemo(
     () => items.filter((item) => item.completed),
@@ -989,160 +1025,241 @@ export default function App() {
 
         {/* Strict alphabetical shopping list grouped by categories */}
         <section className="space-y-3" aria-label="Lista alfabetică de cumpărături">
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
-              aria-hidden="true"
-            />
-            <label htmlFor="list-search" className="sr-only">
-              Caută în listă
-            </label>
-            <input
-              id="list-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filtrează produsele..."
-              className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Șterge filtrul"
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
-            {loadingList ? (
-              <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
-                <p className="mt-3 text-sm">Se sincronizează lista...</p>
-              </div>
-            ) : totalCount === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-                  <ShoppingBag className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Lista este goală
-                </h2>
-                <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                  Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
-                  „Pâine – 1 buc”).
-                </p>
-              </div>
-            ) : filteredItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Niciun produs nu corespunde căutării „{searchQuery}”.
-                </p>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
+                aria-hidden="true"
+              />
+              <label htmlFor="list-search" className="sr-only">
+                Caută în listă
+              </label>
+              <input
+                id="list-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filtrează produsele..."
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+              />
+              {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                  aria-label="Șterge filtrul"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
-                  Resetează filtrul
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </div>
-            ) : (
-              <div>
-                {activeItems.length > 0 &&
-                  (hasAnyActiveCategory ? (
-                    <div>
-                      {activeCategoryGroups.map((group, groupIndex) => (
+              )}
+            </div>
+
+            <ViewSwitcher value={viewMode} onChange={setViewMode} />
+          </div>
+
+          {loadingList || totalCount === 0 || filteredItems.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
+              {loadingList ? (
+                <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+                  <p className="mt-3 text-sm">Se sincronizează lista...</p>
+                </div>
+              ) : totalCount === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                    <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+                    Lista este goală
+                  </h2>
+                  <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                    Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
+                    „Pâine – 1 buc”).
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Niciun produs nu corespunde căutării „{searchQuery}”.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                  >
+                    Resetează filtrul
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              key={viewMode}
+              className={
+                viewMode === 'boxes'
+                  ? 'animate-view-switch space-y-5'
+                  : 'animate-view-switch rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden'
+              }
+            >
+              {activeItems.length > 0 &&
+                (hasAnyActiveCategory ? (
+                  <div className={viewMode === 'boxes' ? 'space-y-5' : ''}>
+                    {activeCategoryGroups.map((group, groupIndex) => (
+                      <div
+                        key={group.key}
+                        className={
+                          viewMode !== 'boxes' && groupIndex > 0
+                            ? 'border-t border-slate-200 dark:border-slate-800'
+                            : ''
+                        }
+                      >
                         <div
-                          key={group.key}
                           className={
-                            groupIndex > 0
-                              ? 'border-t border-slate-200 dark:border-slate-800'
-                              : ''
+                            viewMode === 'boxes'
+                              ? 'mb-2 flex items-center justify-between px-1 text-xs font-semibold'
+                              : 'flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-semibold'
                           }
                         >
-                          <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-semibold">
-                            <span
-                              className={
-                                group.isUncategorized
-                                  ? 'text-slate-500 dark:text-slate-400 font-medium'
-                                  : 'text-teal-800 dark:text-teal-400'
-                              }
-                            >
-                              {group.label}
-                            </span>
-                            <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
-                              {group.items.length}
-                            </span>
-                          </div>
-                          <ul
-                            className="divide-y divide-slate-100 dark:divide-slate-800/80"
-                            aria-label={group.label}
+                          <span
+                            className={
+                              group.isUncategorized
+                                ? 'text-slate-500 dark:text-slate-400 font-medium'
+                                : 'text-teal-800 dark:text-teal-400'
+                            }
                           >
-                            {group.items.map((item) => (
-                              <ShoppingListItemRow
-                                key={item.id}
-                                item={item}
-                                onToggle={(it) => void handleToggleItem(it)}
-                                onEdit={(it) => setEditingItem(it)}
-                                onDelete={(it) => void handleDeleteItem(it)}
-                              />
-                            ))}
-                          </ul>
+                            {group.label}
+                          </span>
+                          <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
+                            {group.items.length}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <ul
-                      className="divide-y divide-slate-100 dark:divide-slate-800/80"
-                      aria-label="Produse de cumpărat"
-                    >
-                      {activeItems.map((item) => (
-                        <ShoppingListItemRow
-                          key={item.id}
-                          item={item}
-                          onToggle={(it) => void handleToggleItem(it)}
-                          onEdit={(it) => setEditingItem(it)}
-                          onDelete={(it) => void handleDeleteItem(it)}
-                        />
-                      ))}
-                    </ul>
-                  ))}
+                        <ul
+                          className={
+                            viewMode === 'boxes'
+                              ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
+                              : viewMode === 'gridline'
+                                ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
+                                : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                          }
+                          aria-label={group.label}
+                        >
+                          {group.items.map((item) => (
+                            <ShoppingListItemRow
+                              key={item.id}
+                              item={item}
+                              viewMode={viewMode}
+                              pendingAction={
+                                pendingAction?.item.id === item.id ? pendingAction.type : null
+                              }
+                              actionBusy={pendingAction?.item.id === item.id && actionBusy}
+                              onToggle={(it) => void handleToggleItem(it)}
+                              onRequestEdit={(it) =>
+                                setPendingAction({ type: 'edit', item: it })
+                              }
+                              onRequestDelete={(it) =>
+                                setPendingAction({ type: 'delete', item: it })
+                              }
+                              onConfirmEdit={handleConfirmEdit}
+                              onConfirmDelete={(it) => void handleConfirmDelete(it)}
+                              onCancelAction={handleCancelPendingAction}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <ul
+                    className={
+                      viewMode === 'boxes'
+                        ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
+                        : viewMode === 'gridline'
+                          ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
+                          : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                    }
+                    aria-label="Produse de cumpărat"
+                  >
+                    {activeItems.map((item) => (
+                      <ShoppingListItemRow
+                        key={item.id}
+                        item={item}
+                        viewMode={viewMode}
+                        pendingAction={
+                          pendingAction?.item.id === item.id ? pendingAction.type : null
+                        }
+                        actionBusy={pendingAction?.item.id === item.id && actionBusy}
+                        onToggle={(it) => void handleToggleItem(it)}
+                        onRequestEdit={(it) =>
+                          setPendingAction({ type: 'edit', item: it })
+                        }
+                        onRequestDelete={(it) =>
+                          setPendingAction({ type: 'delete', item: it })
+                        }
+                        onConfirmEdit={handleConfirmEdit}
+                        onConfirmDelete={(it) => void handleConfirmDelete(it)}
+                        onCancelAction={handleCancelPendingAction}
+                      />
+                    ))}
+                  </ul>
+                ))}
 
-                {completedFilteredItems.length > 0 && (
+              {completedFilteredItems.length > 0 && (
+                <div
+                  className={
+                    activeItems.length > 0
+                      ? viewMode === 'boxes'
+                        ? 'pt-3 border-t border-slate-200/80 dark:border-slate-800/80'
+                        : 'border-t border-slate-200 dark:border-slate-800'
+                      : ''
+                  }
+                >
                   <div
                     className={
-                      activeItems.length > 0
-                        ? 'border-t border-slate-200 dark:border-slate-800'
-                        : ''
+                      viewMode === 'boxes'
+                        ? 'mb-2 flex items-center justify-between px-1 text-xs font-medium text-slate-500 dark:text-slate-400'
+                        : 'flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400'
                     }
                   >
-                    <div className="flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <span>Cumpărate</span>
-                      <span className="tabular-nums">{completedFilteredItems.length}</span>
-                    </div>
-                    <ul
-                      className="divide-y divide-slate-100 dark:divide-slate-800/80"
-                      aria-label="Produse cumpărate"
-                    >
-                      {completedFilteredItems.map((item) => (
-                        <ShoppingListItemRow
-                          key={item.id}
-                          item={item}
-                          showCategory={hasAnyActiveCategory || categories.length > 0}
-                          onToggle={(it) => void handleToggleItem(it)}
-                          onEdit={(it) => setEditingItem(it)}
-                          onDelete={(it) => void handleDeleteItem(it)}
-                        />
-                      ))}
-                    </ul>
+                    <span>Cumpărate</span>
+                    <span className="tabular-nums">{completedFilteredItems.length}</span>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                  <ul
+                    className={
+                      viewMode === 'boxes'
+                        ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
+                        : viewMode === 'gridline'
+                          ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
+                          : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                    }
+                    aria-label="Produse cumpărate"
+                  >
+                    {completedFilteredItems.map((item) => (
+                      <ShoppingListItemRow
+                        key={item.id}
+                        item={item}
+                        viewMode={viewMode}
+                        showCategory={hasAnyActiveCategory || categories.length > 0}
+                        pendingAction={
+                          pendingAction?.item.id === item.id ? pendingAction.type : null
+                        }
+                        actionBusy={pendingAction?.item.id === item.id && actionBusy}
+                        onToggle={(it) => void handleToggleItem(it)}
+                        onRequestEdit={(it) =>
+                          setPendingAction({ type: 'edit', item: it })
+                        }
+                        onRequestDelete={(it) =>
+                          setPendingAction({ type: 'delete', item: it })
+                        }
+                        onConfirmEdit={handleConfirmEdit}
+                        onConfirmDelete={(it) => void handleConfirmDelete(it)}
+                        onCancelAction={handleCancelPendingAction}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
 
           {totalCount >= ITEM_QUERY_LIMIT && (
             <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
@@ -1198,7 +1315,7 @@ export default function App() {
         item={editingItem}
         categories={categories}
         onCreateCategory={handleCreateCategory}
-        onClose={() => setEditingItem(null)}
+        onClose={handleCloseEdit}
         onSave={handleSaveEdit}
       />
 

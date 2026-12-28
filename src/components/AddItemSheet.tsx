@@ -28,6 +28,7 @@ export function AddItemSheet({
   const [category, setCategory] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const backdropPointerDownRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -71,8 +72,14 @@ export function AddItemSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-item-title"
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
+        if (backdropPointerDownRef.current && e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+        backdropPointerDownRef.current = false;
       }}
     >
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141922] border-t sm:border border-slate-200 dark:border-slate-800 p-6 pb-safe shadow-xl">

@@ -1,102 +1,459 @@
-import { Check, Pencil, Trash2 } from 'lucide-react';
-import type { ShoppingItem } from '../lib/types';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { Check, Pencil, Trash2, X } from 'lucide-react';
+import type { ShoppingItem, ViewMode } from '../lib/types';
+
+export type ItemActionType = 'edit' | 'delete';
 
 interface ShoppingListItemRowProps {
   item: ShoppingItem;
   showCategory?: boolean;
+  viewMode?: ViewMode;
+  pendingAction?: ItemActionType | null;
+  actionBusy?: boolean;
   onToggle: (item: ShoppingItem) => void;
-  onEdit: (item: ShoppingItem) => void;
-  onDelete: (item: ShoppingItem) => void;
+  onRequestEdit: (item: ShoppingItem) => void;
+  onRequestDelete: (item: ShoppingItem) => void;
+  onConfirmEdit?: (item: ShoppingItem) => void;
+  onConfirmDelete?: (item: ShoppingItem) => void;
+  onCancelAction?: () => void;
 }
+
+const AXIS_LOCK_PX = 10;
 
 export function ShoppingListItemRow({
   item,
   showCategory = false,
+  viewMode = 'list',
+  pendingAction = null,
+  actionBusy = false,
   onToggle,
-  onEdit,
-  onDelete,
+  onRequestEdit,
+  onRequestDelete,
+  onConfirmEdit,
+  onConfirmDelete,
+  onCancelAction,
 }: ShoppingListItemRowProps) {
-  const metaParts: string[] = [];
-  if (showCategory && item.category) metaParts.push(item.category);
-  if (item.quantity) metaParts.push(item.quantity);
+  const isCompact = viewMode !== 'list';
+  const threshold = isCompact ? 54 : 72;
+  const maxDrag = isCompact ? 84 : 108;
 
-  return (
-    <li className="group flex items-center gap-1 px-2 sm:px-3 min-h-[54px] transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/35">
-      <button
-        type="button"
-        onClick={() => onToggle(item)}
-        aria-pressed={item.completed}
-        aria-label={
-          item.completed
-            ? `Debifează ${item.name}`
-            : `Bifează ${item.name}`
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const activeRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    axis: 'none' | 'swipe' | 'scroll';
+    dragX: number;
+  } | null>(null);
+  const didSwipeRef = useRef(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  const callbacksRef = useRef({
+    item,
+    threshold,
+    maxDrag,
+    onRequestEdit,
+    onRequestDelete,
+  });
+  callbacksRef.current = {
+    item,
+    threshold,
+    maxDrag,
+    onRequestEdit,
+    onRequestDelete,
+  };
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, []);
+
+  const endGesture = () => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    activeRef.current = null;
+    setIsDragging(false);
+    setDragX(0);
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (pendingAction) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    cleanupRef.current?.();
+    didSwipeRef.current = false;
+
+    activeRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      axis: 'none',
+      dragX: 0,
+    };
+
+    const handleWindowMove = (ev: PointerEvent) => {
+      const state = activeRef.current;
+      if (!state || state.pointerId !== ev.pointerId) return;
+
+      const dx = ev.clientX - state.startX;
+      const dy = ev.clientY - state.startY;
+
+      if (state.axis === 'none') {
+        if (Math.abs(dy) > AXIS_LOCK_PX && Math.abs(dy) > Math.abs(dx)) {
+          state.axis = 'scroll';
+          return;
         }
-        className="flex flex-1 min-w-0 min-h-[48px] items-center gap-3 px-1.5 py-2 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
-      >
-        <span
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-            item.completed
-              ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500'
-              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0b0f14] group-hover:border-teal-600 dark:group-hover:border-teal-400'
-          }`}
-          aria-hidden="true"
-        >
-          {item.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-        </span>
+        if (Math.abs(dx) > AXIS_LOCK_PX && Math.abs(dx) > Math.abs(dy)) {
+          state.axis = 'swipe';
+          didSwipeRef.current = true;
+          setIsDragging(true);
+        } else {
+          return;
+        }
+      }
 
-        <span
-          className={`flex flex-1 min-w-0 items-baseline justify-between gap-3 transition-opacity duration-150 ${
-            item.completed ? 'opacity-50' : 'opacity-100'
-          }`}
-        >
+      if (state.axis !== 'swipe') return;
+
+      const { maxDrag: currentMaxDrag } = callbacksRef.current;
+      const sign = dx < 0 ? -1 : 1;
+      const abs = Math.abs(dx);
+      const damped =
+        abs <= currentMaxDrag
+          ? abs
+          : currentMaxDrag + (abs - currentMaxDrag) * 0.22;
+      const nextX = sign * Math.min(damped, currentMaxDrag + 16);
+
+      state.dragX = nextX;
+      setDragX(nextX);
+    };
+
+    const handleWindowEnd = (ev: PointerEvent) => {
+      const state = activeRef.current;
+      if (!state || state.pointerId !== ev.pointerId) return;
+
+      const wasSwipe = state.axis === 'swipe';
+      const finalX = state.dragX;
+      const {
+        item: currentItem,
+        threshold: currentThreshold,
+        onRequestEdit: requestEdit,
+        onRequestDelete: requestDelete,
+      } = callbacksRef.current;
+
+      endGesture();
+
+      if (!wasSwipe) return;
+
+      if (finalX <= -currentThreshold) {
+        requestEdit(currentItem);
+      } else if (finalX >= currentThreshold) {
+        requestDelete(currentItem);
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowMove, { passive: true });
+    window.addEventListener('pointerup', handleWindowEnd, { passive: true });
+    window.addEventListener('pointercancel', handleWindowEnd, { passive: true });
+
+    cleanupRef.current = () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerup', handleWindowEnd);
+      window.removeEventListener('pointercancel', handleWindowEnd);
+    };
+  };
+
+  const handleClick = () => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false;
+      return;
+    }
+    if (pendingAction) return;
+    onToggle(item);
+  };
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (pendingAction) return;
+    if (e.key === 'e' || e.key === 'E') {
+      e.preventDefault();
+      onRequestEdit(item);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      onRequestDelete(item);
+    }
+  };
+
+  const containerClass =
+    viewMode === 'boxes'
+      ? `group relative overflow-hidden rounded-2xl border transition-colors min-w-0 ${
+          pendingAction === 'delete'
+            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2a1419]'
+            : pendingAction === 'edit'
+              ? 'border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-[#102629]'
+              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] hover:border-teal-600/40 dark:hover:border-teal-500/40'
+        }`
+      : viewMode === 'gridline'
+        ? `group relative overflow-hidden border-r border-b border-slate-200/85 dark:border-slate-800/85 min-w-0 transition-colors ${
+            pendingAction === 'delete'
+              ? 'bg-rose-50 dark:bg-[#2a1419]'
+              : pendingAction === 'edit'
+                ? 'bg-teal-50 dark:bg-[#102629]'
+                : 'bg-white dark:bg-[#141922]'
+          }`
+        : `group relative overflow-hidden transition-colors ${
+            pendingAction === 'delete'
+              ? 'bg-rose-50 dark:bg-[#2a1419]'
+              : pendingAction === 'edit'
+                ? 'bg-teal-50 dark:bg-[#102629]'
+                : 'bg-white dark:bg-[#141922]'
+          }`;
+
+  const swipingRight = dragX > 0;
+  const swipingLeft = dragX < 0;
+  const deleteReady = dragX >= threshold;
+  const editReady = dragX <= -threshold;
+
+  const toggleAriaLabel = item.completed
+    ? `Debifează ${item.name}. Glisează stânga pentru editare sau dreapta pentru ștergere.`
+    : `Bifează ${item.name}. Glisează stânga pentru editare sau dreapta pentru ștergere.`;
+
+  const checkboxVisual = (
+    <span
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+        item.completed
+          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500'
+          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0b0f14] group-hover:border-teal-600 dark:group-hover:border-teal-400'
+      }`}
+      aria-hidden="true"
+    >
+      {item.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+    </span>
+  );
+
+  const categoryLabel =
+    showCategory && item.category ? (
+      <span
+        className={`text-xs ${
+          item.completed
+            ? 'line-through text-slate-400 dark:text-slate-500'
+            : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        {item.category}
+      </span>
+    ) : null;
+
+  const swipeUnderlay =
+    dragX !== 0 && !pendingAction ? (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 flex items-center px-3.5 sm:px-4 text-white transition-colors duration-100 ${
+          swipingRight
+            ? deleteReady
+              ? 'justify-start bg-rose-600 dark:bg-rose-600'
+              : 'justify-start bg-rose-500/85 dark:bg-rose-700/90'
+            : editReady
+              ? 'justify-end bg-teal-700 dark:bg-teal-600'
+              : 'justify-end bg-teal-600/85 dark:bg-teal-700/90'
+        }`}
+      >
+        {swipingRight && (
           <span
-            className={`text-[15px] leading-snug break-words min-w-0 ${
-              item.completed
-                ? 'line-through text-slate-500 dark:text-slate-400 font-normal'
-                : 'text-slate-900 dark:text-slate-100 font-medium'
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-transform duration-150 ${
+              deleteReady ? 'scale-105' : 'scale-95 opacity-90'
             }`}
           >
-            {item.name}
+            <Trash2 className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>Șterge</span>}
           </span>
+        )}
+        {swipingLeft && (
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-transform duration-150 ${
+              editReady ? 'scale-105' : 'scale-95 opacity-90'
+            }`}
+          >
+            {!isCompact && <span>Editează</span>}
+            <Pencil className="h-4 w-4 shrink-0" />
+          </span>
+        )}
+      </div>
+    ) : null;
 
-          {metaParts.length > 0 && (
-            <span
-              className={`tabular-nums shrink-0 text-right ${
-                item.completed
-                  ? 'line-through text-slate-400 dark:text-slate-500'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              {showCategory && item.category && (
-                <span className="text-xs">
-                  {item.category}
-                  {item.quantity && <span aria-hidden="true"> · </span>}
-                </span>
-              )}
-              {item.quantity && <span className="text-[15px]">{item.quantity}</span>}
-            </span>
-          )}
-        </span>
-      </button>
+  const buttonLayoutClass =
+    viewMode === 'list'
+      ? 'relative z-10 flex w-full min-h-[54px] items-center gap-3 px-3.5 sm:px-4 py-2.5 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/90 dark:hover:bg-slate-800/35 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
+      : viewMode === 'boxes'
+        ? 'relative z-10 flex h-full w-full min-h-[60px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/70 dark:hover:bg-slate-800/30 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
+        : 'relative z-10 flex h-full w-full min-h-[56px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/90 dark:hover:bg-slate-800/35 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400';
 
-      <div className="flex items-center shrink-0">
+  const transitionClass = isDragging
+    ? ''
+    : 'transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]';
+
+  const isDelete = pendingAction === 'delete';
+  const promptText = isDelete ? `Ștergi „${item.name}”?` : `Editezi „${item.name}”?`;
+
+  const confirmOverlay = pendingAction ? (
+    <div
+      role="alertdialog"
+      aria-label={
+        isDelete
+          ? `Confirmă ștergerea produsului ${item.name}`
+          : `Confirmă editarea produsului ${item.name}`
+      }
+      className={`absolute inset-0 z-20 flex ${
+        isCompact
+          ? 'flex-col justify-center gap-1.5 px-2.5 sm:px-3 py-1.5'
+          : 'items-center justify-between gap-2 px-3.5 sm:px-4 py-1.5'
+      } ${
+        isDelete
+          ? 'bg-rose-50 dark:bg-[#2a1419]'
+          : 'bg-teal-50 dark:bg-[#102629]'
+      }`}
+    >
+      <p
+        className={`flex min-w-0 items-center font-medium ${
+          isCompact ? 'gap-1.5 text-xs font-semibold' : 'flex-1 gap-2 text-sm'
+        } ${
+          isDelete
+            ? 'text-rose-800 dark:text-rose-300'
+            : 'text-teal-900 dark:text-teal-200'
+        }`}
+      >
+        {isDelete ? (
+          <Trash2
+            className={isCompact ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'}
+            aria-hidden="true"
+          />
+        ) : (
+          <Pencil
+            className={isCompact ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'}
+            aria-hidden="true"
+          />
+        )}
+        <span className="truncate">{promptText}</span>
+      </p>
+
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          onClick={() => onEdit(item)}
-          aria-label={`Editează ${item.name}`}
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
+          disabled={actionBusy}
+          aria-label="Anulează"
+          onClick={() => onCancelAction?.()}
+          className={`${
+            isCompact
+              ? 'min-h-[36px] min-w-[36px] sm:px-2.5'
+              : 'min-h-[40px] px-3.5'
+          } inline-flex items-center justify-center rounded-lg border border-slate-300/80 dark:border-slate-700 bg-white dark:bg-[#0b0f14] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400`}
         >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
+          {isCompact ? (
+            <>
+              <X className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+              <span className="hidden sm:inline">Anulează</span>
+            </>
+          ) : (
+            'Anulează'
+          )}
         </button>
         <button
           type="button"
-          onClick={() => onDelete(item)}
-          aria-label={`Șterge ${item.name}`}
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          disabled={actionBusy}
+          onClick={() => {
+            if (isDelete) {
+              onConfirmDelete?.(item);
+            } else {
+              onConfirmEdit?.(item);
+            }
+          }}
+          className={`${
+            isCompact ? 'flex-1 min-h-[36px] px-2' : 'min-h-[40px] px-3.5'
+          } inline-flex items-center justify-center rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer touch-manipulation whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+            isDelete
+              ? 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 focus-visible:ring-rose-500'
+              : 'bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
+          }`}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          {actionBusy ? '...' : isDelete ? 'Șterge' : 'Editează'}
         </button>
       </div>
+    </div>
+  ) : null;
+
+  return (
+    <li className={containerClass}>
+      {swipeUnderlay}
+
+      <button
+        type="button"
+        disabled={Boolean(pendingAction)}
+        aria-hidden={Boolean(pendingAction)}
+        tabIndex={pendingAction ? -1 : 0}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        aria-pressed={item.completed}
+        aria-label={toggleAriaLabel}
+        style={
+          dragX !== 0 && !pendingAction
+            ? { transform: `translate3d(${dragX}px, 0, 0)` }
+            : undefined
+        }
+        className={`${buttonLayoutClass} ${transitionClass}`}
+      >
+        {viewMode === 'list' ? (
+          <>
+            {checkboxVisual}
+            <span
+              className={`flex flex-1 min-w-0 items-baseline justify-between gap-3 transition-opacity duration-150 ${
+                item.completed ? 'opacity-50' : 'opacity-100'
+              }`}
+            >
+              <span
+                className={`text-[15px] leading-snug break-words min-w-0 ${
+                  item.completed
+                    ? 'line-through text-slate-500 dark:text-slate-400 font-normal'
+                    : 'text-slate-900 dark:text-slate-100 font-medium'
+                }`}
+              >
+                {item.name}
+              </span>
+              {categoryLabel && <span className="shrink-0 text-right">{categoryLabel}</span>}
+            </span>
+          </>
+        ) : (
+          <div
+            className={`flex w-full min-w-0 items-start gap-2.5 transition-opacity duration-150 ${
+              item.completed ? 'opacity-50' : 'opacity-100'
+            }`}
+          >
+            <span className="mt-0.5">{checkboxVisual}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span
+                className={`text-[15px] leading-snug break-words min-w-0 ${
+                  item.completed
+                    ? 'line-through text-slate-500 dark:text-slate-400 font-normal'
+                    : 'text-slate-900 dark:text-slate-100 font-medium'
+                }`}
+              >
+                {item.name}
+              </span>
+              {categoryLabel && <span className="truncate">{categoryLabel}</span>}
+            </span>
+          </div>
+        )}
+      </button>
+
+      {confirmOverlay}
     </li>
   );
 }

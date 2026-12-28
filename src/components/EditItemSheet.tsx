@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import {
   MAX_NAME_LENGTH,
@@ -22,37 +23,44 @@ interface EditItemSheetProps {
   ) => Promise<void>;
 }
 
-export function EditItemSheet({
+interface EditItemSheetContentProps {
+  item: ShoppingItem;
+  categories: ShoppingCategory[];
+  onCreateCategory: (name: string) => Promise<string | null>;
+  onClose: () => void;
+  onSave: (
+    item: ShoppingItem,
+    name: string,
+    quantity: string,
+    category: string
+  ) => Promise<void>;
+}
+
+function EditItemSheetContent({
   item,
   categories,
   onCreateCategory,
   onClose,
   onSave,
-}: EditItemSheetProps) {
-  const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [category, setCategory] = useState('');
+}: EditItemSheetContentProps) {
+  const [name, setName] = useState(item.name);
+  const [quantity, setQuantity] = useState(item.quantity);
+  const [category, setCategory] = useState(item.category || '');
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const backdropPointerDownRef = useRef(false);
 
   useEffect(() => {
-    if (item) {
-      setName(item.name);
-      setQuantity(item.quantity);
-      setCategory(item.category || '');
-      const id = window.setTimeout(() => inputRef.current?.focus(), 60);
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') onClose();
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        window.clearTimeout(id);
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    }
-  }, [item, onClose]);
-
-  if (!item) return null;
+    const id = window.setTimeout(() => inputRef.current?.focus(), 60);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, saving]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,8 +93,14 @@ export function EditItemSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-item-title"
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
+        if (backdropPointerDownRef.current && e.target === e.currentTarget && !saving) {
+          onClose();
+        }
+        backdropPointerDownRef.current = false;
       }}
     >
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141922] border-t sm:border border-slate-200 dark:border-slate-800 p-6 pb-safe shadow-xl">
@@ -159,14 +173,14 @@ export function EditItemSheet({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation"
             >
               Anulează
             </button>
             <button
               type="submit"
               disabled={!name.trim() || saving}
-              className="flex-1 min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 px-4 py-2 text-sm font-semibold text-white transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 px-4 py-2 text-sm font-semibold text-white transition-colors cursor-pointer touch-manipulation"
             >
               {saving ? 'Se salvează...' : 'Salvează'}
             </button>
@@ -174,5 +188,27 @@ export function EditItemSheet({
         </form>
       </div>
     </div>
+  );
+}
+
+export function EditItemSheet({
+  item,
+  categories,
+  onCreateCategory,
+  onClose,
+  onSave,
+}: EditItemSheetProps) {
+  if (!item || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <EditItemSheetContent
+      key={item.id}
+      item={item}
+      categories={categories}
+      onCreateCategory={onCreateCategory}
+      onClose={onClose}
+      onSave={onSave}
+    />,
+    document.body
   );
 }

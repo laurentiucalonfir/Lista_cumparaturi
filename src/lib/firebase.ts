@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, onLog, setLogLevel } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   doc,
@@ -33,6 +33,24 @@ function createFirestoreInstance() {
 
 export const db = createFirestoreInstance();
 export const auth = getAuth(app);
+
+// Keep offline multi-tab persistence active; suppress only Firestore's transient
+// secondary-tab lease-handoff log noise while forwarding all real warnings/errors.
+setLogLevel('silent');
+onLog(
+  ({ level, message, type }) => {
+    if (message.includes('Failed to obtain primary lease for action')) {
+      return;
+    }
+    const formatted = `[${type}] ${message}`;
+    if (level === 'error') {
+      console.error(formatted);
+    } else if (level === 'warn') {
+      console.warn(formatted);
+    }
+  },
+  { level: 'warn' }
+);
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
