@@ -3,6 +3,7 @@ import { Check, ShoppingBag, ShieldCheck, ArrowDownAZ } from 'lucide-react';
 import type { ThemePreference } from '../lib/types';
 import { ThemeToggle } from './ThemeToggle';
 import { PWAInstallButton } from './PWAInstallButton';
+import heroBasketImg from '../assets/images/market_basket_hero_1798410726080.jpg';
 
 interface LoginScreenProps {
   onSignIn: () => Promise<void>;
@@ -122,7 +123,7 @@ export function LoginScreen({
               <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-200/70 dark:bg-slate-900 aspect-[4/3]">
                 {!imgFailed ? (
                   <img
-                    src="/src/assets/images/market_basket_hero_1798410726080.jpg"
+                    src={heroBasketImg}
                     alt="Coș textil cu pâine cu maia, verdețuri proaspete, roșii și sticlă de lapte"
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
