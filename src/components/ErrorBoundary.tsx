@@ -76,19 +76,19 @@ export class ErrorBoundary extends React.Component<
     const upgradeUrl = `https://console.firebase.google.com/project/${firebaseProjectId}/firestore/databases/${firestoreDatabaseId}/data?openUpgradeDialog=true`;
 
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b0f14] px-4 py-12 text-slate-900 dark:text-slate-100">
-        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#141922] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0f141c] px-4 py-12 text-stone-900 dark:text-stone-100">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#161d28] border border-stone-200/90 dark:border-stone-700/80 p-6 sm:p-8 shadow-sm">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/55 text-rose-600 dark:text-rose-400">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="mt-5 text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="mt-5 text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
             {this.state.isQuotaError
               ? 'Limită zilnică atinsă'
               : this.state.isPermissionError
                 ? 'Acces restricționat'
                 : 'A apărut o problemă'}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
             {this.state.message}
           </p>
 
@@ -97,7 +97,7 @@ export class ErrorBoundary extends React.Component<
               href={upgradeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-block text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline"
+              className="mt-4 inline-block text-sm font-medium text-teal-800 dark:text-teal-300 hover:underline"
             >
               Deschide consola Firebase pentru detalii despre cotă
             </a>
@@ -106,7 +106,7 @@ export class ErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={this.handleReload}
-            className="mt-6 w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="mt-6 w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Reîncarcă aplicația

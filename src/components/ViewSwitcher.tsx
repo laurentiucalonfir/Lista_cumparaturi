@@ -40,11 +40,11 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
     <div
       role="group"
       aria-label="Mod de afișare"
-      className="relative grid h-[44px] grid-cols-3 items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-[#141922] p-1 shrink-0"
+      className="relative grid h-[44px] grid-cols-3 items-center rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-stone-200/65 dark:bg-[#161d28] p-1 shrink-0"
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-slate-800 shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${activeOption.thumbTranslate}`}
+        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-[#253042] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${activeOption.thumbTranslate}`}
       />
 
       {VIEW_OPTIONS.map(({ mode, label, Icon }) => {
@@ -58,10 +58,10 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
             aria-pressed={isActive}
             aria-label={label}
             title={label}
-            className={`relative z-10 inline-flex h-[34px] min-w-[42px] sm:min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 text-xs whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 ${
+            className={`relative z-10 inline-flex h-[34px] min-w-[42px] sm:min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 text-xs whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400 ${
               isActive
                 ? 'font-semibold text-teal-800 dark:text-teal-300'
-                : 'font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                : 'font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100'
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -337,27 +337,27 @@ export function ShoppingListItemRow({
 
   const containerClass =
     viewMode === 'boxes'
-      ? `group relative overflow-hidden overscroll-x-contain touch-pan-y rounded-2xl border transition-colors min-w-0 ${
+      ? `group relative overflow-hidden overscroll-x-contain touch-pan-y rounded-2xl border shadow-xs transition-colors min-w-0 ${
           pendingAction === 'delete'
-            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2a1419]'
+            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2c141d]'
             : pendingAction === 'edit'
-              ? 'border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-[#102629]'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] hover:border-teal-600/40 dark:hover:border-teal-500/40'
+              ? 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-[#132338]'
+              : 'border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] hover:border-teal-700/50 dark:hover:border-teal-400/50'
         }`
       : viewMode === 'gridline'
-        ? `group relative overflow-hidden overscroll-x-contain touch-pan-y border-r border-b border-slate-200/85 dark:border-slate-800/85 min-w-0 transition-colors ${
+        ? `group relative overflow-hidden overscroll-x-contain touch-pan-y border-r border-b border-stone-200/90 dark:border-stone-700/75 min-w-0 transition-colors ${
             pendingAction === 'delete'
-              ? 'bg-rose-50 dark:bg-[#2a1419]'
+              ? 'bg-rose-50 dark:bg-[#2c141d]'
               : pendingAction === 'edit'
-                ? 'bg-teal-50 dark:bg-[#102629]'
-                : 'bg-white dark:bg-[#141922]'
+                ? 'bg-teal-50 dark:bg-[#132338]'
+                : 'bg-white dark:bg-[#161d28]'
           }`
         : `group relative overflow-hidden overscroll-x-contain touch-pan-y transition-colors ${
             pendingAction === 'delete'
-              ? 'bg-rose-50 dark:bg-[#2a1419]'
+              ? 'bg-rose-50 dark:bg-[#2c141d]'
               : pendingAction === 'edit'
-                ? 'bg-teal-50 dark:bg-[#102629]'
-                : 'bg-white dark:bg-[#141922]'
+                ? 'bg-teal-50 dark:bg-[#132338]'
+                : 'bg-white dark:bg-[#161d28]'
           }`;
 
   const swipingRight = dragX > 0;
@@ -373,8 +373,8 @@ export function ShoppingListItemRow({
     <span
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
         item.completed
-          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500'
-          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0b0f14] group-hover:border-teal-600 dark:group-hover:border-teal-400'
+          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+          : 'border-stone-300 dark:border-stone-500 bg-white dark:bg-[#0f141c] group-hover:border-teal-700 dark:group-hover:border-teal-400'
       }`}
       aria-hidden="true"
     >
@@ -387,8 +387,8 @@ export function ShoppingListItemRow({
       <span
         className={`text-xs ${
           item.completed
-            ? 'line-through text-slate-400 dark:text-slate-500'
-            : 'text-slate-500 dark:text-slate-400'
+            ? 'line-through text-stone-500 dark:text-stone-400'
+            : 'text-stone-600 dark:text-stone-300'
         }`}
       >
         {item.category}
@@ -403,10 +403,10 @@ export function ShoppingListItemRow({
           swipingRight
             ? deleteReady
               ? 'justify-start bg-rose-600 dark:bg-rose-600'
-              : 'justify-start bg-rose-500/85 dark:bg-rose-700/90'
+              : 'justify-start bg-rose-500/90 dark:bg-rose-700/90'
             : editReady
-              ? 'justify-end bg-teal-700 dark:bg-teal-600'
-              : 'justify-end bg-teal-600/85 dark:bg-teal-700/90'
+              ? 'justify-end bg-teal-700 dark:bg-teal-700'
+              : 'justify-end bg-teal-600/90 dark:bg-teal-800/90'
         }`}
       >
         {swipingRight && (
@@ -434,10 +434,10 @@ export function ShoppingListItemRow({
 
   const buttonLayoutClass =
     viewMode === 'list'
-      ? 'relative z-10 flex w-full min-h-[54px] items-center gap-3 px-3.5 sm:px-4 py-2.5 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/90 dark:hover:bg-slate-800/35 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
+      ? 'relative z-10 flex w-full min-h-[54px] items-center gap-3 px-3.5 sm:px-4 py-2.5 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
       : viewMode === 'boxes'
-        ? 'relative z-10 flex h-full w-full min-h-[60px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/70 dark:hover:bg-slate-800/30 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
-        : 'relative z-10 flex h-full w-full min-h-[56px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/90 dark:hover:bg-slate-800/35 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400';
+        ? 'relative z-10 flex h-full w-full min-h-[60px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
+        : 'relative z-10 flex h-full w-full min-h-[56px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400';
 
   const transitionClass =
     isDragging || pendingAction
@@ -465,8 +465,8 @@ export function ShoppingListItemRow({
           : 'items-center justify-between gap-2 px-3.5 sm:px-4 py-1.5'
       } ${
         isDelete
-          ? 'bg-rose-50 dark:bg-[#2a1419]'
-          : 'bg-teal-50 dark:bg-[#102629]'
+          ? 'bg-rose-50 dark:bg-[#2c141d]'
+          : 'bg-teal-50 dark:bg-[#132338]'
       }`}
     >
       <p
@@ -501,7 +501,7 @@ export function ShoppingListItemRow({
             isCompact
               ? 'min-h-[36px] min-w-[36px] sm:px-2.5'
               : 'min-h-[40px] px-3.5'
-          } inline-flex items-center justify-center rounded-lg border border-slate-300/80 dark:border-slate-700 bg-white dark:bg-[#0b0f14] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400`}
+          } inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-[#0f141c] text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400`}
         >
           {isCompact ? (
             <>
@@ -526,7 +526,7 @@ export function ShoppingListItemRow({
           } inline-flex items-center justify-center rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
             isDelete
               ? 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 focus-visible:ring-rose-500'
-              : 'bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
+              : 'bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-600 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
           }`}
         >
           {actionBusy ? '...' : isDelete ? 'Șterge' : 'Editează'}
@@ -566,14 +566,14 @@ export function ShoppingListItemRow({
             {checkboxVisual}
             <span
               className={`flex flex-1 min-w-0 items-baseline justify-between gap-3 transition-opacity duration-150 ${
-                item.completed ? 'opacity-50' : 'opacity-100'
+                item.completed ? 'opacity-60' : 'opacity-100'
               }`}
             >
               <span
                 className={`text-[15px] leading-snug break-words min-w-0 ${
                   item.completed
-                    ? 'line-through text-slate-500 dark:text-slate-400 font-normal'
-                    : 'text-slate-900 dark:text-slate-100 font-medium'
+                    ? 'line-through text-stone-500 dark:text-stone-400 font-normal'
+                    : 'text-stone-900 dark:text-stone-100 font-medium'
                 }`}
               >
                 {item.name}
@@ -584,7 +584,7 @@ export function ShoppingListItemRow({
         ) : (
           <div
             className={`flex w-full min-w-0 items-start gap-2.5 transition-opacity duration-150 ${
-              item.completed ? 'opacity-50' : 'opacity-100'
+              item.completed ? 'opacity-60' : 'opacity-100'
             }`}
           >
             <span className="mt-0.5">{checkboxVisual}</span>
@@ -592,8 +592,8 @@ export function ShoppingListItemRow({
               <span
                 className={`text-[15px] leading-snug break-words min-w-0 ${
                   item.completed
-                    ? 'line-through text-slate-500 dark:text-slate-400 font-normal'
-                    : 'text-slate-900 dark:text-slate-100 font-medium'
+                    ? 'line-through text-stone-500 dark:text-stone-400 font-normal'
+                    : 'text-stone-900 dark:text-stone-100 font-medium'
                 }`}
               >
                 {item.name}

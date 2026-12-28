@@ -681,9 +681,9 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b0f14] text-slate-500 dark:text-slate-400">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0f141c] text-stone-600 dark:text-stone-300">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-stone-200 dark:border-stone-700 border-t-teal-700 dark:border-t-teal-400" />
           <span className="text-sm">Se încarcă...</span>
         </div>
       </div>
@@ -705,15 +705,15 @@ export default function App() {
   const userDisplay = user.displayName || user.email || 'Cont Google';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0b0f14] text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-[#0f141c] text-stone-900 dark:text-stone-100">
       {/* Compact sticky header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-[#0b0f14]/90 backdrop-blur-md pt-safe">
+      <header className="sticky top-0 z-30 border-b border-stone-200/90 dark:border-stone-800 bg-white/90 dark:bg-[#0f141c]/90 backdrop-blur-md pt-safe">
         <div className="mx-auto flex h-[52px] lg:h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <span className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <span className="text-base font-bold tracking-tight text-stone-900 dark:text-stone-100">
               Coșul Meu
             </span>
           </div>
@@ -725,7 +725,7 @@ export default function App() {
               onClick={() => void handleSignOut()}
               title={`Deconectare (${userDisplay})`}
               aria-label="Deconectare"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-200/70 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Ieșire</span>
@@ -737,7 +737,7 @@ export default function App() {
               aria-label="Deschide meniul"
               aria-expanded={menuOpen}
               aria-controls="side-menu-drawer"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-stone-700 hover:text-stone-900 hover:bg-stone-200/70 dark:text-stone-200 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -754,7 +754,7 @@ export default function App() {
           aria-label="Meniu listă"
         >
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-stone-950/55 backdrop-blur-sm transition-opacity"
             onClick={() => {
               setMenuOpen(false);
               setRenamingCategoryId(null);
@@ -764,14 +764,14 @@ export default function App() {
 
           <aside
             id="side-menu-drawer"
-            className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col bg-white dark:bg-[#141922] border-l border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto pt-safe pb-safe"
+            className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col bg-white dark:bg-[#161d28] border-l border-stone-200/90 dark:border-stone-700/80 shadow-2xl overflow-y-auto pt-safe pb-safe"
           >
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-stone-200/80 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-700 text-white">
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                <span className="text-base font-semibold tracking-tight text-stone-900 dark:text-stone-100">
                   Meniu
                 </span>
               </div>
@@ -782,24 +782,24 @@ export default function App() {
                   setRenamingCategoryId(null);
                 }}
                 aria-label="Închide meniul"
-                className="min-h-[40px] min-w-[40px] -mr-1 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                className="min-h-[40px] min-w-[40px] -mr-1 inline-flex items-center justify-center rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Summary & progress */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="p-4 border-b border-stone-200/80 dark:border-stone-800">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                   Progres
                 </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-300 tabular-nums whitespace-nowrap">
                   {completedCount} / {totalCount} bifate
                 </span>
               </div>
 
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="mt-1 text-xs text-stone-600 dark:text-stone-300 truncate">
                 {userDisplay}
                 {lastSavedAt && (
                   <>
@@ -812,7 +812,7 @@ export default function App() {
               </p>
 
               <div
-                className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-stone-200/80 dark:bg-stone-700/80"
                 role="progressbar"
                 aria-valuenow={progressPct}
                 aria-valuemin={0}
@@ -825,7 +825,7 @@ export default function App() {
                 />
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              <div className="mt-2.5 flex items-center justify-between text-xs text-stone-600 dark:text-stone-300 tabular-nums">
                 <span>
                   {remainingCount === 0 && totalCount > 0
                     ? 'Toate produsele sunt în coș'
@@ -838,12 +838,12 @@ export default function App() {
             </div>
 
             {/* Categories management */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="p-4 border-b border-stone-200/80 dark:border-stone-800">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                   Categorii
                 </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-300 tabular-nums">
                   {categories.length}
                 </span>
               </div>
@@ -870,20 +870,20 @@ export default function App() {
                   maxLength={MAX_CATEGORY_LENGTH}
                   placeholder="ex. Lactate, Legume..."
                   autoComplete="off"
-                  className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f14] px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+                  className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#0f141c] px-3 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
                 />
                 <button
                   type="submit"
                   disabled={!newCategoryName.trim() || categoryBusy}
                   aria-label="Adaugă categorie"
-                  className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-45 text-white transition-colors cursor-pointer shrink-0"
+                  className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-600 disabled:opacity-45 text-white transition-colors cursor-pointer shrink-0"
                 >
                   <Plus className="h-4.5 w-4.5" aria-hidden="true" />
                 </button>
               </form>
 
               {categories.length > 0 ? (
-                <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800/80">
+                <ul className="mt-3 divide-y divide-stone-200/70 dark:divide-stone-800">
                   {categories.map((cat) => {
                     const count =
                       itemCountByCategoryKey.get(
@@ -907,13 +907,13 @@ export default function App() {
                               onChange={(e) => setRenamingCategoryValue(e.target.value)}
                               maxLength={MAX_CATEGORY_LENGTH}
                               autoFocus
-                              className="flex-1 min-w-0 min-h-[36px] rounded-lg border border-teal-500 bg-slate-50 dark:bg-[#0b0f14] px-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none"
+                              className="flex-1 min-w-0 min-h-[36px] rounded-lg border border-teal-600 bg-stone-50 dark:bg-[#0f141c] px-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none"
                             />
                             <button
                               type="submit"
                               disabled={!renamingCategoryValue.trim() || categoryBusy}
                               aria-label="Salvează numele categoriei"
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-45 cursor-pointer shrink-0"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-teal-700 text-white hover:bg-teal-800 dark:hover:bg-teal-600 disabled:opacity-45 cursor-pointer shrink-0"
                             >
                               <Check className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -921,7 +921,7 @@ export default function App() {
                               type="button"
                               onClick={() => setRenamingCategoryId(null)}
                               aria-label="Anulează redenumirea"
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-stone-500 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 cursor-pointer shrink-0"
                             >
                               <X className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -929,10 +929,10 @@ export default function App() {
                         ) : (
                           <>
                             <div className="flex flex-1 min-w-0 items-baseline justify-between gap-2 px-1">
-                              <span className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
+                              <span className="text-sm font-medium text-stone-800 dark:text-stone-100 truncate">
                                 {cat.name}
                               </span>
-                              <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+                              <span className="text-xs font-medium text-stone-600 dark:text-stone-300 tabular-nums shrink-0">
                                 {count}
                               </span>
                             </div>
@@ -943,7 +943,7 @@ export default function App() {
                                 setRenamingCategoryValue(cat.name);
                               }}
                               aria-label={`Redenumește categoria ${cat.name}`}
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0"
                             >
                               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -952,7 +952,7 @@ export default function App() {
                               disabled={categoryBusy}
                               onClick={() => void handleDeleteCategory(cat)}
                               aria-label={`Șterge categoria ${cat.name}`}
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 dark:text-stone-300 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -963,7 +963,7 @@ export default function App() {
                   })}
                 </ul>
               ) : (
-                <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-2.5 text-xs text-stone-600 dark:text-stone-300">
                   Nicio categorie creată încă. Poți adăuga una aici sau direct când adaugi un produs.
                 </p>
               )}
@@ -975,9 +975,9 @@ export default function App() {
                 type="button"
                 onClick={() => void handleUncheckAll()}
                 disabled={completedCount === 0 || batchBusy}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
-                <RotateCcw className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4 shrink-0 text-stone-500 dark:text-stone-400" aria-hidden="true" />
                 Debifează tot
               </button>
 
@@ -988,7 +988,7 @@ export default function App() {
                   setConfirmClearOpen(true);
                 }}
                 disabled={completedCount === 0 || batchBusy}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Șterge produsele bifate
@@ -998,7 +998,7 @@ export default function App() {
                 type="button"
                 onClick={handleExportJSON}
                 disabled={totalCount === 0 && categories.length === 0}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Exportă backup (JSON)
@@ -1028,7 +1028,7 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="relative flex-1 min-w-0">
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-500 dark:text-stone-400"
                 aria-hidden="true"
               />
               <label htmlFor="list-search" className="sr-only">
@@ -1040,14 +1040,14 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filtrează produsele..."
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-600/20"
+                className="w-full min-h-[44px] rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] pl-10 pr-10 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 shadow-xs focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Șterge filtrul"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-stone-500 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1058,34 +1058,34 @@ export default function App() {
           </div>
 
           {loadingList || totalCount === 0 || filteredItems.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden">
+            <div className="rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] shadow-xs overflow-hidden">
               {loadingList ? (
-                <div className="flex flex-col items-center justify-center py-16 px-4 text-slate-500 dark:text-slate-400">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-teal-700 dark:border-t-teal-400" />
+                <div className="flex flex-col items-center justify-center py-16 px-4 text-stone-600 dark:text-stone-300">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-stone-200 dark:border-stone-700 border-t-teal-700 dark:border-t-teal-400" />
                   <p className="mt-3 text-sm">Se sincronizează lista...</p>
                 </div>
               ) : totalCount === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 dark:bg-[#1e2736] text-stone-500 dark:text-stone-400">
                     <ShoppingBag className="h-6 w-6" aria-hidden="true" />
                   </div>
-                  <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+                  <h2 className="mt-4 text-base font-semibold text-stone-900 dark:text-stone-100">
                     Lista este goală
                   </h2>
-                  <p className="mt-1.5 max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-1.5 max-w-xs text-sm text-stone-600 dark:text-stone-300">
                     Apasă butonul + din dreapta jos pentru a adăuga primul produs (de exemplu,
                     „Pâine – 1 buc”).
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <p className="text-sm font-medium text-stone-700 dark:text-stone-200">
                     Niciun produs nu corespunde căutării „{searchQuery}”.
                   </p>
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                    className="mt-3 text-sm font-medium text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                   >
                     Resetează filtrul
                   </button>
@@ -1097,39 +1097,39 @@ export default function App() {
               key={viewMode}
               className={
                 viewMode === 'boxes'
-                  ? 'animate-view-switch space-y-5'
-                  : 'animate-view-switch rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] overflow-hidden'
+                  ? 'animate-view-switch space-y-6'
+                  : 'animate-view-switch rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] shadow-xs overflow-hidden'
               }
             >
               {activeItems.length > 0 &&
                 (hasAnyActiveCategory ? (
-                  <div className={viewMode === 'boxes' ? 'space-y-5' : ''}>
+                  <div className={viewMode === 'boxes' ? 'space-y-6' : ''}>
                     {activeCategoryGroups.map((group, groupIndex) => (
                       <div
                         key={group.key}
                         className={
                           viewMode !== 'boxes' && groupIndex > 0
-                            ? 'border-t border-slate-200 dark:border-slate-800'
+                            ? 'border-t border-stone-200/90 dark:border-stone-700/80'
                             : ''
                         }
                       >
                         <div
                           className={
                             viewMode === 'boxes'
-                              ? 'mb-2 flex items-center justify-between px-1 text-xs font-semibold'
-                              : 'flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-semibold'
+                              ? 'mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold'
+                              : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#1e2736] border-b border-stone-200/80 dark:border-stone-700/70 text-[13px] font-semibold'
                           }
                         >
                           <span
                             className={
                               group.isUncategorized
-                                ? 'text-slate-500 dark:text-slate-400 font-medium'
-                                : 'text-teal-800 dark:text-teal-400'
+                                ? 'text-stone-600 dark:text-stone-300 font-medium'
+                                : 'text-teal-800 dark:text-teal-300'
                             }
                           >
                             {group.label}
                           </span>
-                          <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
+                          <span className="font-medium text-stone-600 dark:text-stone-300 tabular-nums">
                             {group.items.length}
                           </span>
                         </div>
@@ -1139,7 +1139,7 @@ export default function App() {
                               ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
                               : viewMode === 'gridline'
                                 ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
-                                : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                                : 'divide-y divide-stone-200/70 dark:divide-stone-800'
                           }
                           aria-label={group.label}
                         >
@@ -1175,7 +1175,7 @@ export default function App() {
                         ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
                         : viewMode === 'gridline'
                           ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
-                          : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                          : 'divide-y divide-stone-200/70 dark:divide-stone-800'
                     }
                     aria-label="Produse de cumpărat"
                   >
@@ -1208,16 +1208,16 @@ export default function App() {
                   className={
                     activeItems.length > 0
                       ? viewMode === 'boxes'
-                        ? 'pt-3 border-t border-slate-200/80 dark:border-slate-800/80'
-                        : 'border-t border-slate-200 dark:border-slate-800'
+                        ? 'pt-4 border-t border-stone-200/90 dark:border-stone-700/80'
+                        : 'border-t border-stone-200/90 dark:border-stone-700/80'
                       : ''
                   }
                 >
                   <div
                     className={
                       viewMode === 'boxes'
-                        ? 'mb-2 flex items-center justify-between px-1 text-xs font-medium text-slate-500 dark:text-slate-400'
-                        : 'flex items-center justify-between px-4 py-2 bg-slate-50/80 dark:bg-[#0f141c] border-b border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400'
+                        ? 'mb-2.5 flex items-center justify-between px-1 text-[13px] font-medium text-stone-600 dark:text-stone-300'
+                        : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#1e2736] border-b border-stone-200/80 dark:border-stone-700/70 text-[13px] font-medium text-stone-600 dark:text-stone-300'
                     }
                   >
                     <span>Cumpărate</span>
@@ -1229,7 +1229,7 @@ export default function App() {
                         ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3'
                         : viewMode === 'gridline'
                           ? 'grid grid-cols-2 lg:grid-cols-3 -mr-px -mb-px overflow-hidden'
-                          : 'divide-y divide-slate-100 dark:divide-slate-800/80'
+                          : 'divide-y divide-stone-200/70 dark:divide-stone-800'
                     }
                     aria-label="Produse cumpărate"
                   >
@@ -1262,7 +1262,7 @@ export default function App() {
           )}
 
           {totalCount >= ITEM_QUERY_LIMIT && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
+            <p className="text-xs text-stone-600 dark:text-stone-300 px-1">
               Sunt afișate primele {ITEM_QUERY_LIMIT} articole. Șterge produsele bifate pentru a
               păstra lista rapidă.
             </p>
@@ -1275,7 +1275,7 @@ export default function App() {
         type="button"
         onClick={() => setAddOpen(true)}
         aria-label="Adaugă produs"
-        className="fixed right-5 bottom-[max(env(safe-area-inset-bottom,0px),1.25rem)] z-30 flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-95 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg shadow-slate-900/20 dark:shadow-black/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-400 dark:focus-visible:ring-offset-[#0b0f14]"
+        className="fixed right-5 bottom-[max(env(safe-area-inset-bottom,0px),1.25rem)] z-30 flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-95 dark:bg-teal-700 dark:hover:bg-teal-600 text-white shadow-lg shadow-stone-900/20 dark:shadow-black/45 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-400 dark:focus-visible:ring-offset-[#0f141c]"
       >
         <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
       </button>
@@ -1292,7 +1292,7 @@ export default function App() {
             className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-lg border ${
               toast.kind === 'error'
                 ? 'bg-rose-700 text-white border-rose-600'
-                : 'bg-slate-900 text-white border-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-200'
+                : 'bg-stone-900 text-white border-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:border-stone-200'
             }`}
           >
             <CheckCheck className="h-4 w-4 shrink-0 text-teal-300 dark:text-teal-700" aria-hidden="true" />
