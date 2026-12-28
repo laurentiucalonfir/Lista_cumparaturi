@@ -48,7 +48,7 @@ function EditItemSheetContent({
   const [category, setCategory] = useState(item.category || '');
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const backdropPointerDownRef = useRef(false);
+  const closePointerDownRef = useRef<'backdrop' | 'close' | 'cancel' | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => inputRef.current?.focus(), 60);
@@ -61,6 +61,18 @@ function EditItemSheetContent({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose, saving]);
+
+  const handleGuardedClose = (
+    target: 'backdrop' | 'close' | 'cancel',
+    e: React.MouseEvent
+  ) => {
+    const isKeyboard = e.detail === 0;
+    const matchedPointer = closePointerDownRef.current === target;
+    closePointerDownRef.current = null;
+    if (!saving && (isKeyboard || matchedPointer)) {
+      onClose();
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,16 +106,24 @@ function EditItemSheetContent({
       aria-modal="true"
       aria-labelledby="edit-item-title"
       onPointerDown={(e) => {
-        backdropPointerDownRef.current = e.target === e.currentTarget;
+        if (e.target === e.currentTarget) {
+          closePointerDownRef.current = 'backdrop';
+        }
       }}
       onClick={(e) => {
-        if (backdropPointerDownRef.current && e.target === e.currentTarget && !saving) {
-          onClose();
+        if (e.target === e.currentTarget) {
+          handleGuardedClose('backdrop', e);
+        } else {
+          closePointerDownRef.current = null;
         }
-        backdropPointerDownRef.current = false;
       }}
     >
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141922] border-t sm:border border-slate-200 dark:border-slate-800 p-6 pb-safe shadow-xl">
+      <div
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#141922] border-t sm:border border-slate-200 dark:border-slate-800 p-6 pb-safe shadow-xl"
+        onPointerDown={() => {
+          closePointerDownRef.current = null;
+        }}
+      >
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200 dark:bg-slate-700 sm:hidden" />
 
         <div className="flex items-start justify-between gap-4">
@@ -115,9 +135,13 @@ function EditItemSheetContent({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              closePointerDownRef.current = 'close';
+            }}
+            onClick={(e) => handleGuardedClose('close', e)}
             aria-label="Închide"
-            className="min-h-[40px] min-w-[40px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] -mr-2 -mt-2 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer touch-manipulation"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -172,7 +196,11 @@ function EditItemSheetContent({
           <div className="flex items-center gap-2.5 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                closePointerDownRef.current = 'cancel';
+              }}
+              onClick={(e) => handleGuardedClose('cancel', e)}
               className="flex-1 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f14] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation"
             >
               Anulează

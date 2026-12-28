@@ -9,6 +9,11 @@
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    overscroll-behavior-x: none;
   }
 
   .dark body {

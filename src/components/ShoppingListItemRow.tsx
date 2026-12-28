@@ -1,9 +1,12 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import type { ShoppingItem, ViewMode } from '../lib/types';
@@ -25,6 +28,86 @@ interface ShoppingListItemRowProps {
 }
 
 const AXIS_LOCK_PX = 10;
+const CONFIRM_CLICK_DEDUPE_MS = 650;
+const CONFIRM_HIT_SLOP_PX = 10;
+
+interface ConfirmActionButtonProps {
+  disabled: boolean;
+  ariaLabel?: string;
+  className: string;
+  onAction: () => void;
+  children: ReactNode;
+}
+
+function ConfirmActionButton({
+  disabled,
+  ariaLabel,
+  className,
+  onAction,
+  children,
+}: ConfirmActionButtonProps) {
+  const activePointerIdRef = useRef<number | null>(null);
+  const lastPointerFiredAtRef = useRef(0);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (disabled) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointerIdRef.current = e.pointerId;
+  };
+
+  const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (disabled) {
+      activePointerIdRef.current = null;
+      return;
+    }
+    if (activePointerIdRef.current !== e.pointerId) return;
+    activePointerIdRef.current = null;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left - CONFIRM_HIT_SLOP_PX &&
+      e.clientX <= rect.right + CONFIRM_HIT_SLOP_PX &&
+      e.clientY >= rect.top - CONFIRM_HIT_SLOP_PX &&
+      e.clientY <= rect.bottom + CONFIRM_HIT_SLOP_PX;
+
+    if (inside) {
+      lastPointerFiredAtRef.current = Date.now();
+      onAction();
+    }
+  };
+
+  const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    activePointerIdRef.current = null;
+  };
+
+  const handleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (disabled) return;
+    // Keyboard activation (Enter/Space) always uses detail === 0
+    if (e.detail !== 0 && Date.now() - lastPointerFiredAtRef.current < CONFIRM_CLICK_DEDUPE_MS) {
+      return;
+    }
+    onAction();
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={ariaLabel}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function ShoppingListItemRow({
   item,
@@ -46,6 +129,7 @@ export function ShoppingListItemRow({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
+  const rowButtonRef = useRef<HTMLButtonElement | null>(null);
   const activeRef = useRef<{
     pointerId: number;
     startX: number;
@@ -60,6 +144,7 @@ export function ShoppingListItemRow({
     item,
     threshold,
     maxDrag,
+    pendingAction,
     onRequestEdit,
     onRequestDelete,
   });
@@ -67,9 +152,18 @@ export function ShoppingListItemRow({
     item,
     threshold,
     maxDrag,
+    pendingAction,
     onRequestEdit,
     onRequestDelete,
   };
+
+  const endGesture = useCallback(() => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    activeRef.current = null;
+    setIsDragging(false);
+    setDragX(0);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -78,13 +172,62 @@ export function ShoppingListItemRow({
     };
   }, []);
 
-  const endGesture = () => {
-    cleanupRef.current?.();
-    cleanupRef.current = null;
-    activeRef.current = null;
-    setIsDragging(false);
-    setDragX(0);
-  };
+  // Cancel native horizontal panning on touch devices (iOS Safari / Android Chrome)
+  // so the browser never enters a post-swipe pan/overscroll click-suppression window.
+  useEffect(() => {
+    const el = rowButtonRef.current;
+    if (!el) return;
+
+    let startX = 0;
+    let startY = 0;
+    let axis: 'none' | 'swipe' | 'scroll' = 'none';
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (callbacksRef.current.pendingAction || e.touches.length !== 1) {
+        axis = 'scroll';
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      axis = 'none';
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (axis === 'scroll' || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (axis === 'none') {
+        if (Math.abs(dy) > AXIS_LOCK_PX && Math.abs(dy) > Math.abs(dx)) {
+          axis = 'scroll';
+          return;
+        }
+        if (Math.abs(dx) > AXIS_LOCK_PX && Math.abs(dx) > Math.abs(dy)) {
+          axis = 'swipe';
+        }
+      }
+
+      if (axis === 'swipe' && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const onTouchEnd = () => {
+      axis = 'none';
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (pendingAction) return;
@@ -194,7 +337,7 @@ export function ShoppingListItemRow({
 
   const containerClass =
     viewMode === 'boxes'
-      ? `group relative overflow-hidden rounded-2xl border transition-colors min-w-0 ${
+      ? `group relative overflow-hidden overscroll-x-contain touch-pan-y rounded-2xl border transition-colors min-w-0 ${
           pendingAction === 'delete'
             ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2a1419]'
             : pendingAction === 'edit'
@@ -202,14 +345,14 @@ export function ShoppingListItemRow({
               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141922] hover:border-teal-600/40 dark:hover:border-teal-500/40'
         }`
       : viewMode === 'gridline'
-        ? `group relative overflow-hidden border-r border-b border-slate-200/85 dark:border-slate-800/85 min-w-0 transition-colors ${
+        ? `group relative overflow-hidden overscroll-x-contain touch-pan-y border-r border-b border-slate-200/85 dark:border-slate-800/85 min-w-0 transition-colors ${
             pendingAction === 'delete'
               ? 'bg-rose-50 dark:bg-[#2a1419]'
               : pendingAction === 'edit'
                 ? 'bg-teal-50 dark:bg-[#102629]'
                 : 'bg-white dark:bg-[#141922]'
           }`
-        : `group relative overflow-hidden transition-colors ${
+        : `group relative overflow-hidden overscroll-x-contain touch-pan-y transition-colors ${
             pendingAction === 'delete'
               ? 'bg-rose-50 dark:bg-[#2a1419]'
               : pendingAction === 'edit'
@@ -296,22 +439,27 @@ export function ShoppingListItemRow({
         ? 'relative z-10 flex h-full w-full min-h-[60px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/70 dark:hover:bg-slate-800/30 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
         : 'relative z-10 flex h-full w-full min-h-[56px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#141922] hover:bg-slate-50/90 dark:hover:bg-slate-800/35 touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400';
 
-  const transitionClass = isDragging
-    ? ''
-    : 'transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]';
+  const transitionClass =
+    isDragging || pendingAction
+      ? ''
+      : 'transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]';
 
   const isDelete = pendingAction === 'delete';
   const promptText = isDelete ? `Ștergi „${item.name}”?` : `Editezi „${item.name}”?`;
 
   const confirmOverlay = pendingAction ? (
     <div
+      key={pendingAction}
       role="alertdialog"
       aria-label={
         isDelete
           ? `Confirmă ștergerea produsului ${item.name}`
           : `Confirmă editarea produsului ${item.name}`
       }
-      className={`absolute inset-0 z-20 flex ${
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className={`absolute inset-0 z-20 flex touch-manipulation ${
         isCompact
           ? 'flex-col justify-center gap-1.5 px-2.5 sm:px-3 py-1.5'
           : 'items-center justify-between gap-2 px-3.5 sm:px-4 py-1.5'
@@ -345,16 +493,15 @@ export function ShoppingListItemRow({
       </p>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
+        <ConfirmActionButton
           disabled={actionBusy}
-          aria-label="Anulează"
-          onClick={() => onCancelAction?.()}
+          ariaLabel="Anulează"
+          onAction={() => onCancelAction?.()}
           className={`${
             isCompact
               ? 'min-h-[36px] min-w-[36px] sm:px-2.5'
               : 'min-h-[40px] px-3.5'
-          } inline-flex items-center justify-center rounded-lg border border-slate-300/80 dark:border-slate-700 bg-white dark:bg-[#0b0f14] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400`}
+          } inline-flex items-center justify-center rounded-lg border border-slate-300/80 dark:border-slate-700 bg-white dark:bg-[#0b0f14] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400`}
         >
           {isCompact ? (
             <>
@@ -364,11 +511,10 @@ export function ShoppingListItemRow({
           ) : (
             'Anulează'
           )}
-        </button>
-        <button
-          type="button"
+        </ConfirmActionButton>
+        <ConfirmActionButton
           disabled={actionBusy}
-          onClick={() => {
+          onAction={() => {
             if (isDelete) {
               onConfirmDelete?.(item);
             } else {
@@ -377,14 +523,14 @@ export function ShoppingListItemRow({
           }}
           className={`${
             isCompact ? 'flex-1 min-h-[36px] px-2' : 'min-h-[40px] px-3.5'
-          } inline-flex items-center justify-center rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer touch-manipulation whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+          } inline-flex items-center justify-center rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
             isDelete
               ? 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 focus-visible:ring-rose-500'
               : 'bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400'
           }`}
         >
           {actionBusy ? '...' : isDelete ? 'Șterge' : 'Editează'}
-        </button>
+        </ConfirmActionButton>
       </div>
     </div>
   ) : null;
@@ -394,10 +540,13 @@ export function ShoppingListItemRow({
       {swipeUnderlay}
 
       <button
+        ref={rowButtonRef}
         type="button"
+        draggable={false}
         disabled={Boolean(pendingAction)}
         aria-hidden={Boolean(pendingAction)}
         tabIndex={pendingAction ? -1 : 0}
+        onDragStart={(e) => e.preventDefault()}
         onPointerDown={handlePointerDown}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
@@ -408,7 +557,9 @@ export function ShoppingListItemRow({
             ? { transform: `translate3d(${dragX}px, 0, 0)` }
             : undefined
         }
-        className={`${buttonLayoutClass} ${transitionClass}`}
+        className={`${buttonLayoutClass} ${transitionClass} ${
+          pendingAction ? 'pointer-events-none invisible' : ''
+        }`}
       >
         {viewMode === 'list' ? (
           <>
