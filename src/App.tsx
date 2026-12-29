@@ -681,7 +681,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0f141c] text-stone-600 dark:text-stone-300">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#111520] text-stone-600 dark:text-stone-300">
         <div className="flex flex-col items-center gap-3">
           <div className="h-7 w-7 animate-spin rounded-full border-2 border-stone-200 dark:border-stone-700 border-t-teal-700 dark:border-t-teal-400" />
           <span className="text-sm">Se încarcă...</span>
@@ -705,15 +705,15 @@ export default function App() {
   const userDisplay = user.displayName || user.email || 'Cont Google';
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-[#0f141c] text-stone-900 dark:text-stone-100">
+    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-[#111520] text-stone-900 dark:text-stone-100">
       {/* Compact sticky header */}
-      <header className="sticky top-0 z-30 border-b border-stone-200/90 dark:border-stone-800 bg-white/90 dark:bg-[#0f141c]/90 backdrop-blur-md pt-safe">
+      <header className="sticky top-0 z-30 border-b border-teal-800/30 dark:border-stone-800 bg-teal-700 dark:bg-[#192338] text-white shadow-xs pt-safe">
         <div className="mx-auto flex h-[52px] lg:h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-            <span className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
+            <span className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-lg bg-[#f2bf49] text-[#1a2233]">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-base font-bold tracking-tight text-stone-900 dark:text-stone-100">
+            <span className="text-base font-bold tracking-tight text-white">
               Coșul Meu
             </span>
           </div>
@@ -725,7 +725,7 @@ export default function App() {
               onClick={() => void handleSignOut()}
               title={`Deconectare (${userDisplay})`}
               aria-label="Deconectare"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-200/70 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2bf49]"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Ieșire</span>
@@ -737,7 +737,7 @@ export default function App() {
               aria-label="Deschide meniul"
               aria-expanded={menuOpen}
               aria-controls="side-menu-drawer"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-stone-700 hover:text-stone-900 hover:bg-stone-200/70 dark:text-stone-200 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-white/95 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2bf49]"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -764,7 +764,7 @@ export default function App() {
 
           <aside
             id="side-menu-drawer"
-            className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col bg-white dark:bg-[#161d28] border-l border-stone-200/90 dark:border-stone-700/80 shadow-2xl overflow-y-auto pt-safe pb-safe"
+            className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col bg-white dark:bg-[#191f2e] border-l border-stone-200/90 dark:border-stone-700/80 shadow-2xl overflow-y-auto pt-safe pb-safe"
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-stone-200/80 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
@@ -820,7 +820,7 @@ export default function App() {
                 aria-label="Progres cumpărături"
               >
                 <div
-                  className="h-full rounded-full bg-teal-700 dark:bg-teal-500 transition-transform duration-200 origin-left"
+                  className="h-full rounded-full bg-[#e6ae2e] dark:bg-[#f2bf49] transition-transform duration-200 origin-left"
                   style={{ transform: `scaleX(${progressPct / 100})` }}
                 />
               </div>
@@ -870,7 +870,7 @@ export default function App() {
                   maxLength={MAX_CATEGORY_LENGTH}
                   placeholder="ex. Lactate, Legume..."
                   autoComplete="off"
-                  className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#0f141c] px-3 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
+                  className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#111520] px-3 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
                 />
                 <button
                   type="submit"
@@ -907,7 +907,7 @@ export default function App() {
                               onChange={(e) => setRenamingCategoryValue(e.target.value)}
                               maxLength={MAX_CATEGORY_LENGTH}
                               autoFocus
-                              className="flex-1 min-w-0 min-h-[36px] rounded-lg border border-teal-600 bg-stone-50 dark:bg-[#0f141c] px-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none"
+                              className="flex-1 min-w-0 min-h-[36px] rounded-lg border border-teal-600 bg-stone-50 dark:bg-[#111520] px-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -975,7 +975,7 @@ export default function App() {
                 type="button"
                 onClick={() => void handleUncheckAll()}
                 disabled={completedCount === 0 || batchBusy}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] px-3.5 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="h-4 w-4 shrink-0 text-stone-500 dark:text-stone-400" aria-hidden="true" />
                 Debifează tot
@@ -988,7 +988,7 @@ export default function App() {
                   setConfirmClearOpen(true);
                 }}
                 disabled={completedCount === 0 || batchBusy}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] px-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Șterge produsele bifate
@@ -998,7 +998,7 @@ export default function App() {
                 type="button"
                 onClick={handleExportJSON}
                 disabled={totalCount === 0 && categories.length === 0}
-                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-start gap-2.5 rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] px-3.5 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Exportă backup (JSON)
@@ -1040,7 +1040,7 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filtrează produsele..."
-                className="w-full min-h-[44px] rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] pl-10 pr-10 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 shadow-xs focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
+                className="w-full min-h-[44px] rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] pl-10 pr-10 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 shadow-xs focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
               />
               {searchQuery && (
                 <button
@@ -1058,7 +1058,7 @@ export default function App() {
           </div>
 
           {loadingList || totalCount === 0 || filteredItems.length === 0 ? (
-            <div className="rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] shadow-xs overflow-hidden">
+            <div className="rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] shadow-xs overflow-hidden">
               {loadingList ? (
                 <div className="flex flex-col items-center justify-center py-16 px-4 text-stone-600 dark:text-stone-300">
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-stone-200 dark:border-stone-700 border-t-teal-700 dark:border-t-teal-400" />
@@ -1066,7 +1066,7 @@ export default function App() {
                 </div>
               ) : totalCount === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 dark:bg-[#1e2736] text-stone-500 dark:text-stone-400">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 dark:bg-[#232b3e] text-stone-500 dark:text-stone-400">
                     <ShoppingBag className="h-6 w-6" aria-hidden="true" />
                   </div>
                   <h2 className="mt-4 text-base font-semibold text-stone-900 dark:text-stone-100">
@@ -1098,7 +1098,7 @@ export default function App() {
               className={
                 viewMode === 'boxes'
                   ? 'animate-view-switch space-y-6'
-                  : 'animate-view-switch rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] shadow-xs overflow-hidden'
+                  : 'animate-view-switch rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] shadow-xs overflow-hidden'
               }
             >
               {activeItems.length > 0 &&
@@ -1116,8 +1116,8 @@ export default function App() {
                         <div
                           className={
                             viewMode === 'boxes'
-                              ? 'mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold'
-                              : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#1e2736] border-b border-stone-200/80 dark:border-stone-700/70 text-[13px] font-semibold'
+                              ? 'mb-2.5 flex items-center justify-between px-1 text-[15px] font-semibold'
+                              : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#232b3e] border-b border-stone-200/80 dark:border-stone-700/70 text-[15px] font-semibold'
                           }
                         >
                           <span
@@ -1216,8 +1216,8 @@ export default function App() {
                   <div
                     className={
                       viewMode === 'boxes'
-                        ? 'mb-2.5 flex items-center justify-between px-1 text-[13px] font-medium text-stone-600 dark:text-stone-300'
-                        : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#1e2736] border-b border-stone-200/80 dark:border-stone-700/70 text-[13px] font-medium text-stone-600 dark:text-stone-300'
+                        ? 'mb-2.5 flex items-center justify-between px-1 text-[15px] font-medium text-stone-600 dark:text-stone-300'
+                        : 'flex items-center justify-between px-4 py-2.5 bg-stone-100/85 dark:bg-[#232b3e] border-b border-stone-200/80 dark:border-stone-700/70 text-[15px] font-medium text-stone-600 dark:text-stone-300'
                     }
                   >
                     <span>Cumpărate</span>
@@ -1275,7 +1275,7 @@ export default function App() {
         type="button"
         onClick={() => setAddOpen(true)}
         aria-label="Adaugă produs"
-        className="fixed right-5 bottom-[max(env(safe-area-inset-bottom,0px),1.25rem)] z-30 flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-95 dark:bg-teal-700 dark:hover:bg-teal-600 text-white shadow-lg shadow-stone-900/20 dark:shadow-black/45 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-400 dark:focus-visible:ring-offset-[#0f141c]"
+        className="fixed right-5 bottom-[max(env(safe-area-inset-bottom,0px),1.25rem)] z-30 flex h-[50px] w-[50px] items-center justify-center rounded-2xl bg-[#f2bf49] hover:bg-[#e5ae2e] active:scale-95 text-[#1a2233] shadow-lg shadow-stone-900/20 dark:shadow-black/50 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 dark:focus-visible:ring-[#f2bf49] dark:focus-visible:ring-offset-[#111520]"
       >
         <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
       </button>

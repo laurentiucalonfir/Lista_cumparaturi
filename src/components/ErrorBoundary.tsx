@@ -76,8 +76,8 @@ export class ErrorBoundary extends React.Component<
     const upgradeUrl = `https://console.firebase.google.com/project/${firebaseProjectId}/firestore/databases/${firestoreDatabaseId}/data?openUpgradeDialog=true`;
 
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0f141c] px-4 py-12 text-stone-900 dark:text-stone-100">
-        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#161d28] border border-stone-200/90 dark:border-stone-700/80 p-6 sm:p-8 shadow-sm">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#111520] px-4 py-12 text-stone-900 dark:text-stone-100">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#191f2e] border border-stone-200/90 dark:border-stone-700/80 p-6 sm:p-8 shadow-sm">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/55 text-rose-600 dark:text-rose-400">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
           </div>

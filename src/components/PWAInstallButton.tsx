@@ -22,7 +22,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
         aria-label="Instalează aplicația"
         className={
           compact
-            ? 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] px-2.5 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0'
+            ? 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap shrink-0'
             : 'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-4 py-2 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors cursor-pointer whitespace-nowrap shrink-0'
         }
       >
@@ -43,8 +43,8 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
           aria-label="Instalează aplicația pe iOS"
           className={
             compact
-              ? 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] px-2.5 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0'
-              : 'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0'
+              ? 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap shrink-0'
+              : 'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap shrink-0'
           }
         >
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             aria-modal="true"
             aria-labelledby="ios-install-title"
           >
-            <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#161d28] border-t sm:border border-stone-200/90 dark:border-stone-700/80 p-6 pb-safe shadow-xl">
+            <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#191f2e] border-t sm:border border-stone-200/90 dark:border-stone-700/80 p-6 pb-safe shadow-xl">
               <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-stone-200 dark:bg-stone-700 sm:hidden" />
               <div className="flex items-start justify-between gap-4">
                 <h2

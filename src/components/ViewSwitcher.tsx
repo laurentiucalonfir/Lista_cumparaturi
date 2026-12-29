@@ -40,11 +40,11 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
     <div
       role="group"
       aria-label="Mod de afișare"
-      className="relative grid h-[44px] grid-cols-3 items-center rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-stone-200/65 dark:bg-[#161d28] p-1 shrink-0"
+      className="relative grid h-[44px] grid-cols-3 items-center rounded-xl border border-stone-200/90 dark:border-stone-700/80 bg-stone-200/65 dark:bg-[#191f2e] p-1 shrink-0"
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-[#253042] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${activeOption.thumbTranslate}`}
+        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-[#2d374f] shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${activeOption.thumbTranslate}`}
       />
 
       {VIEW_OPTIONS.map(({ mode, label, Icon }) => {

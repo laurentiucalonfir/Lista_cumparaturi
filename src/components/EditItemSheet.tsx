@@ -119,7 +119,7 @@ function EditItemSheetContent({
       }}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#161d28] border-t sm:border border-stone-200/90 dark:border-stone-700/80 p-6 pb-safe shadow-xl"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#191f2e] border-t sm:border border-stone-200/90 dark:border-stone-700/80 p-6 pb-safe shadow-xl"
         onPointerDown={() => {
           closePointerDownRef.current = null;
         }}
@@ -163,7 +163,7 @@ function EditItemSheetContent({
               onChange={(e) => setName(e.target.value)}
               maxLength={MAX_NAME_LENGTH}
               required
-              className="w-full min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#0f141c] px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
+              className="w-full min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#111520] px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
             />
           </div>
 
@@ -181,7 +181,7 @@ function EditItemSheetContent({
               onChange={(e) => setQuantity(e.target.value)}
               maxLength={MAX_QUANTITY_LENGTH}
               placeholder="ex. 1 buc, 500 g, 2 L"
-              className="w-full min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#0f141c] px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
+              className="w-full min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#111520] px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
             />
           </div>
 
@@ -201,7 +201,7 @@ function EditItemSheetContent({
                 closePointerDownRef.current = 'cancel';
               }}
               onClick={(e) => handleGuardedClose('cancel', e)}
-              className="flex-1 min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer touch-manipulation"
+              className="flex-1 min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer touch-manipulation"
             >
               Anulează
             </button>

@@ -32,14 +32,14 @@ export function LoginScreen({
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-[#0f141c] text-stone-900 dark:text-stone-100">
-      <header className="w-full border-b border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-[#0f141c]/85 backdrop-blur-md">
+    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-[#111520] text-stone-900 dark:text-stone-100">
+      <header className="w-full bg-teal-700 dark:bg-[#192338] border-b border-teal-800/30 dark:border-stone-800 text-white shadow-xs">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f2bf49] text-[#1a2233]">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-base font-bold tracking-tight text-stone-900 dark:text-stone-100">
+            <span className="text-base font-bold tracking-tight text-white">
               Coșul Meu
             </span>
           </div>
@@ -59,7 +59,7 @@ export function LoginScreen({
               <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
                 Listă privată · Ordine A–Z · Mod offline
               </p>
-              <h1 className="mt-3 text-3xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight leading-[1.15] text-stone-900 dark:text-stone-50 [text-wrap:balance]">
+              <h1 className="mt-3 text-3xl sm:text-4xl lg:text-[2.725rem] font-bold tracking-tight leading-[1.15] text-stone-900 dark:text-stone-50 [text-wrap:balance]">
                 Cumpărături simple, mereu în ordine alfabetică.
               </h1>
               <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-stone-300 max-w-lg">
@@ -81,11 +81,11 @@ export function LoginScreen({
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                     />
                     <path
-                      fill="#E6EEF8"
+                      fill="#E8EFFB"
                       d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
                     />
                     <path
-                      fill="#CFE0F2"
+                      fill="#D2DFF5"
                       d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
                     />
                     <path
@@ -120,7 +120,7 @@ export function LoginScreen({
 
             {/* Right column: Editorial photography + subtle alphabetical preview */}
             <div className="lg:col-span-6 flex flex-col justify-between gap-4">
-              <div className="relative overflow-hidden rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-stone-200/70 dark:bg-[#161d28] shadow-xs aspect-[4/3]">
+              <div className="relative overflow-hidden rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-stone-200/70 dark:bg-[#191f2e] shadow-xs aspect-[4/3]">
                 {!imgFailed ? (
                   <img
                     src={heroBasketImg}
@@ -130,7 +130,7 @@ export function LoginScreen({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-teal-900/10 via-stone-100 to-emerald-900/10 dark:from-teal-950/60 dark:via-[#161d28] dark:to-stone-900 p-6 text-center">
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-teal-900/10 via-stone-100 to-amber-500/10 dark:from-teal-950/60 dark:via-[#191f2e] dark:to-stone-900 p-6 text-center">
                     <ShoppingBag className="h-10 w-10 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                     <p className="mt-3 text-sm font-medium text-stone-700 dark:text-stone-300">
                       Coșul Meu — Liste ordonate A–Z
@@ -139,8 +139,8 @@ export function LoginScreen({
                 )}
               </div>
 
-              <div className="rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] shadow-xs overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2.5 bg-stone-100/80 dark:bg-[#1e2736] border-b border-stone-200/80 dark:border-stone-700/70 text-[13px] text-stone-600 dark:text-stone-300">
+              <div className="rounded-2xl border border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] shadow-xs overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 bg-stone-100/80 dark:bg-[#232b3e] border-b border-stone-200/80 dark:border-stone-700/70 text-[15px] text-stone-600 dark:text-stone-300">
                   <span>Exemplu ordine A–Z cu diacritice</span>
                   <span className="tabular-nums font-medium">2 / 6 bifate</span>
                 </div>

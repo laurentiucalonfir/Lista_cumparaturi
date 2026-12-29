@@ -67,7 +67,7 @@ export function CategorySelect({
             id={id}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#0f141c] px-3 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
+            className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-stone-300/90 dark:border-stone-700 bg-stone-50 dark:bg-[#111520] px-3 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-400 focus:ring-2 focus:ring-teal-700/20"
           >
             <option value="">Fără categorie</option>
             {!hasValueInList && value && (
@@ -85,7 +85,7 @@ export function CategorySelect({
             onClick={handleOpenNew}
             title="Adaugă categorie nouă"
             aria-label="Adaugă categorie nouă"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer shrink-0"
           >
             <Plus className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ export function CategorySelect({
             maxLength={MAX_CATEGORY_LENGTH}
             placeholder="ex. Lactate"
             autoComplete="off"
-            className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-teal-600 dark:border-teal-500 bg-stone-50 dark:bg-[#0f141c] px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+            className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-teal-600 dark:border-teal-500 bg-stone-50 dark:bg-[#111520] px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
           />
           <button
             type="button"
@@ -125,7 +125,7 @@ export function CategorySelect({
             type="button"
             onClick={() => setAddingNew(false)}
             aria-label="Anulează categoria nouă"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#0f141c] text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-stone-300/90 dark:border-stone-700 bg-white dark:bg-[#111520] text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

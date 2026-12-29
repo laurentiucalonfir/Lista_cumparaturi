@@ -339,25 +339,25 @@ export function ShoppingListItemRow({
     viewMode === 'boxes'
       ? `group relative overflow-hidden overscroll-x-contain touch-pan-y rounded-2xl border shadow-xs transition-colors min-w-0 ${
           pendingAction === 'delete'
-            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2c141d]'
+            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-[#2e161b]'
             : pendingAction === 'edit'
-              ? 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-[#132338]'
-              : 'border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#161d28] hover:border-teal-700/50 dark:hover:border-teal-400/50'
+              ? 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-[#192944]'
+              : 'border-stone-200/90 dark:border-stone-700/80 bg-white dark:bg-[#191f2e] hover:border-teal-700/50 dark:hover:border-teal-400/50'
         }`
       : viewMode === 'gridline'
         ? `group relative overflow-hidden overscroll-x-contain touch-pan-y border-r border-b border-stone-200/90 dark:border-stone-700/75 min-w-0 transition-colors ${
             pendingAction === 'delete'
-              ? 'bg-rose-50 dark:bg-[#2c141d]'
+              ? 'bg-rose-50 dark:bg-[#2e161b]'
               : pendingAction === 'edit'
-                ? 'bg-teal-50 dark:bg-[#132338]'
-                : 'bg-white dark:bg-[#161d28]'
+                ? 'bg-teal-50 dark:bg-[#192944]'
+                : 'bg-white dark:bg-[#191f2e]'
           }`
         : `group relative overflow-hidden overscroll-x-contain touch-pan-y transition-colors ${
             pendingAction === 'delete'
-              ? 'bg-rose-50 dark:bg-[#2c141d]'
+              ? 'bg-rose-50 dark:bg-[#2e161b]'
               : pendingAction === 'edit'
-                ? 'bg-teal-50 dark:bg-[#132338]'
-                : 'bg-white dark:bg-[#161d28]'
+                ? 'bg-teal-50 dark:bg-[#192944]'
+                : 'bg-white dark:bg-[#191f2e]'
           }`;
 
   const swipingRight = dragX > 0;
@@ -374,7 +374,7 @@ export function ShoppingListItemRow({
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
         item.completed
           ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-          : 'border-stone-300 dark:border-stone-500 bg-white dark:bg-[#0f141c] group-hover:border-teal-700 dark:group-hover:border-teal-400'
+          : 'border-stone-300 dark:border-stone-500 bg-white dark:bg-[#111520] group-hover:border-teal-700 dark:group-hover:border-teal-400'
       }`}
       aria-hidden="true"
     >
@@ -434,10 +434,10 @@ export function ShoppingListItemRow({
 
   const buttonLayoutClass =
     viewMode === 'list'
-      ? 'relative z-10 flex w-full min-h-[54px] items-center gap-3 px-3.5 sm:px-4 py-2.5 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
+      ? 'relative z-10 flex w-full min-h-[54px] items-center gap-3 px-3.5 sm:px-4 py-2.5 text-left cursor-pointer bg-white dark:bg-[#191f2e] hover:bg-stone-50 dark:hover:bg-[#232b3e] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
       : viewMode === 'boxes'
-        ? 'relative z-10 flex h-full w-full min-h-[60px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
-        : 'relative z-10 flex h-full w-full min-h-[56px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#161d28] hover:bg-stone-50 dark:hover:bg-[#1e2736] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400';
+        ? 'relative z-10 flex h-full w-full min-h-[68px] flex-col items-start justify-center gap-1 px-3 py-3 text-left cursor-pointer bg-white dark:bg-[#191f2e] hover:bg-stone-50 dark:hover:bg-[#232b3e] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400'
+        : 'relative z-10 flex h-full w-full min-h-[66px] flex-col items-start justify-center gap-1 px-2.5 sm:px-3 py-2.5 text-left cursor-pointer bg-white dark:bg-[#191f2e] hover:bg-stone-50 dark:hover:bg-[#232b3e] touch-pan-y select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400';
 
   const transitionClass =
     isDragging || pendingAction
@@ -465,13 +465,13 @@ export function ShoppingListItemRow({
           : 'items-center justify-between gap-2 px-3.5 sm:px-4 py-1.5'
       } ${
         isDelete
-          ? 'bg-rose-50 dark:bg-[#2c141d]'
-          : 'bg-teal-50 dark:bg-[#132338]'
+          ? 'bg-rose-50 dark:bg-[#2e161b]'
+          : 'bg-teal-50 dark:bg-[#192944]'
       }`}
     >
       <p
         className={`flex min-w-0 items-center font-medium ${
-          isCompact ? 'gap-1.5 text-xs font-semibold' : 'flex-1 gap-2 text-sm'
+          isCompact ? 'gap-1.5 text-xs font-semibold leading-tight' : 'flex-1 gap-2 text-sm leading-tight'
         } ${
           isDelete
             ? 'text-rose-800 dark:text-rose-300'
@@ -501,7 +501,7 @@ export function ShoppingListItemRow({
             isCompact
               ? 'min-h-[36px] min-w-[36px] sm:px-2.5'
               : 'min-h-[40px] px-3.5'
-          } inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-[#0f141c] text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400`}
+          } inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-[#111520] text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400`}
         >
           {isCompact ? (
             <>
@@ -570,7 +570,7 @@ export function ShoppingListItemRow({
               }`}
             >
               <span
-                className={`text-[15px] leading-snug break-words min-w-0 ${
+                className={`text-[17px] leading-snug break-words min-w-0 ${
                   item.completed
                     ? 'line-through text-stone-500 dark:text-stone-400 font-normal'
                     : 'text-stone-900 dark:text-stone-100 font-medium'
@@ -590,7 +590,7 @@ export function ShoppingListItemRow({
             <span className="mt-0.5">{checkboxVisual}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span
-                className={`text-[15px] leading-snug break-words min-w-0 ${
+                className={`text-[17px] leading-snug break-words min-w-0 ${
                   item.completed
                     ? 'line-through text-stone-500 dark:text-stone-400 font-normal'
                     : 'text-stone-900 dark:text-stone-100 font-medium'
